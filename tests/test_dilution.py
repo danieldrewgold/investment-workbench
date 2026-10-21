@@ -225,6 +225,161 @@ def test_migration_drops_empty_and_keeps_populated_insider_table():
             db.close()
 
 
+# ── Phase 2: section finding, snippet check, extraction + lifecycle (fake model) ──
+
+from research.dilution import instruments as I
+
+FILING_TEXT = """PART I
+Item 1. Financial Statements
+1. Overview
+Fixture Corp makes batteries.
+2. Summary of Significant Accounting Policies
+Policies here.
+7.7 % (2)
+3. Borrowings
+On May 1, 2025 the Company issued $600 million of 3.75% Convertible Senior Notes due 2031. The notes are convertible at an initial conversion price of approximately $16.16 per share.
+3. Borrowings (cont.)
+The Company entered into capped call transactions with a cap price of $24.24 per share.
+4. Inventory
+Widgets.
+5. Shareholders’ Deficit
+Warrants to purchase 10,000,000 shares at an exercise price of $1.60 expire December 2028.
+Item 2. Management's Discussion and Analysis
+Not part of the notes.
+"""
+
+
+def test_split_notes_sequence_cont_and_last_note_end():
+    notes = I.split_notes(FILING_TEXT)
+    assert [h.split(".")[0] for h, _ in notes] == ["1", "2", "3", "4", "5"]
+    borrowings = dict(notes)["3. Borrowings"]
+    assert "capped call" in borrowings                     # "(cont.)" pages stay inside the note
+    assert "Management" not in dict(notes)["5. Shareholders’ Deficit"]
+    assert [h for h, _ in I.pick_sections(FILING_TEXT)] == ["3. Borrowings", "5. Shareholders’ Deficit"]
+
+
+def test_split_notes_lettered():
+    text = chr(10).join(["Note A – General", "x", "Note B – Share-Based Plans", "options",
+                         "Note C – Debt", "notes"])
+    assert [h.split(" ")[1] for h, _ in I.split_notes(text)] == ["A", "B", "C"]
+
+
+def _all_objects_closed(node):
+    if isinstance(node, dict):
+        if node.get("type") == "object":
+            assert node.get("additionalProperties") is False, node
+            assert set(node.get("required", [])) == set(node.get("properties", {})), node
+        for v in node.values():
+            _all_objects_closed(v)
+    elif isinstance(node, list):
+        for v in node:
+            _all_objects_closed(v)
+
+
+def test_instrument_schema_is_valid_for_structured_outputs():
+    _all_objects_closed(I.INSTRUMENT_SCHEMA)
+
+
+def _inst(name, typ="convertible_note", **kw):
+    base = {k: None for k in I.INSTRUMENT_SCHEMA["properties"]["instruments"]["items"]["required"]}
+    base.update({"instrument_type": typ, "name": name, "put_dates": [], "ratio_schedule": [],
+                 "toxic_features": [], "status": "outstanding", "null_flags": [], "confidence": 0.9,
+                 "snippet": "convertible at an initial conversion price of approximately $16.16 per share"})
+    base.update(kw)
+    return base
+
+
+def test_verify_snippets_flags_paraphrase():
+    r = I.verify_snippets({"instruments": [_inst("2031 Notes"), _inst("W", "warrant", snippet="made up text")]},
+                          FILING_TEXT)
+    ok, bad = r["instruments"]
+    assert ok["snippet_verified"] and ok["confidence"] == 0.9
+    assert not bad["snippet_verified"] and bad["confidence"] == 0.45
+    assert "snippet_not_found_in_source" in bad["null_flags"]
+
+
+def _mem_db():
+    from core.provenance.database import init_db, new_id
+    db = init_db(Path(":memory:"))
+    cid = new_id()
+    db.execute("INSERT INTO company (company_id, name, ticker, cik) VALUES (?,?,?,?)", (cid, "Fixture", "FIXT", "1"))
+    return db, cid
+
+
+def test_extraction_stores_caches_and_retires_on_exchange():
+    import tempfile
+    db, cid = _mem_db()
+    calls = []
+
+    def fake(results):
+        def call(system, user, *, json_schema, usage_out):
+            calls.append(user)
+            usage_out.update({"input_tokens": 10_000, "output_tokens": 1_000})
+            return results.pop(0)
+        return call
+
+    old_cache = I.EXTRACT_CACHE
+    with tempfile.TemporaryDirectory() as d:
+        I.EXTRACT_CACHE = Path(d)
+        try:
+            q = I.Doc("0001-26-000001", "10-Q", "2026-08-05", "u", "3. Borrowings", FILING_TEXT)
+            first = [{"instruments": [_inst("3.75% Convertible Senior Notes due 2031", principal=600e6,
+                                            conversion_price=16.16, capped_call_cap=24.24)],
+                      "lifecycle_events": []}]
+            r1 = I.run_extraction("FIXT", db, call=fake(first), docs=[q])
+            assert r1["calls"] == 1 and r1["instruments"] == 1 and abs(r1["usd"] - 0.06) < 1e-9
+            r2 = I.run_extraction("FIXT", db, call=fake([]), docs=[q])          # same filing: cache, no call
+            assert r2["calls"] == 0 and r2["cached"] == 1 and len(calls) == 1
+            k = I.Doc("0001-26-000002", "8-K", "2026-09-14", "u", "8-K items 1.01", "exchange agreement text")
+            exch = [{"instruments": [_inst("2032 Exchange Notes", conversion_price=9.0, snippet="exchange agreement text")],
+                     "lifecycle_events": [{"instrument_name": "3.75% Convertible Senior Notes due 2031",
+                                           "event": "exchanged", "date": "2026-09-14",
+                                           "replaced_by_name": "2032 Exchange Notes", "snippet": "x"}]}]
+            r3 = I.run_extraction("FIXT", db, call=fake(exch), docs=[k])
+            assert r3["retired"] == 1
+            rows = {n: (st, sup) for n, st, sup in db.execute(
+                "SELECT name, status, superseded_by FROM dilutive_instruments")}
+            new_id_ = db.execute("SELECT instrument_id FROM dilutive_instruments WHERE name LIKE '2032%'").fetchone()[0]
+            assert rows["3.75% Convertible Senior Notes due 2031"] == ("exchanged", new_id_)
+            assert rows["2032 Exchange Notes"][0] == "outstanding"
+            assert len(rows) == 2                                               # retired, not duplicated
+            assert db.execute("SELECT verified FROM dilutive_instruments").fetchall() == [(0,), (0,)]
+        finally:
+            I.EXTRACT_CACHE = old_cache
+
+
+def test_extraction_budget_and_free_mode_guards():
+    import tempfile
+    from core import free_mode
+    db, _ = _mem_db()
+    old_cache = I.EXTRACT_CACHE
+    with tempfile.TemporaryDirectory() as d:
+        I.EXTRACT_CACHE = Path(d)
+        try:
+            doc = I.Doc("0001-26-000003", "10-Q", "2026-08-05", "u", "notes", "x" * 400_000)
+            r = I.run_extraction("FIXT", db, call=lambda *a, **k: 1 / 0, docs=[doc], budget_usd=0.05)
+            assert r["calls"] == 0 and "budget" in r["skipped"][0]
+        finally:
+            I.EXTRACT_CACHE = old_cache
+    was = free_mode.is_enabled()
+    import os
+    os.environ[free_mode.ENV_FLAG] = "1"
+    try:
+        r = I.run_extraction("FIXT", db)                                        # no call injected: must not reach the API
+        assert r["skipped"] == ["free mode: paid extraction not run"]
+    finally:
+        if not was:
+            os.environ.pop(free_mode.ENV_FLAG, None)
+
+
+def test_corpus_text_silent_when_clean():
+    from research.dilution.pipeline import corpus_text
+    assert corpus_text("AZO", []) == ""
+    t = corpus_text("FIXT", [dict(_inst("2031 Notes", principal=600e6, conversion_price=16.16),
+                                  source_accession="0001-26-000001", verified=0)])
+    assert "converts at $16.16" in t and "principal $600.0M" in t and "0001-26-000001" in t
+
+
 if __name__ == "__main__":
     tests = [(k, v) for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     failed = 0

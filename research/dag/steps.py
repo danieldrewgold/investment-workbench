@@ -1035,6 +1035,21 @@ def _step_workforce_signal(ctx: dict) -> dict:
                 "error": f"{type(e).__name__}: {e}"}
 
 
+def _step_dilution(ctx: dict) -> dict:
+    """Dilution module, free part: refresh the SEC share data (companyfacts, capital
+    filings, antidilutive table, cover count, Form 4 history). No model calls."""
+    from research.dilution.pipeline import refresh_phase1
+    return refresh_phase1(ctx["ticker"], verbose=ctx.get("verbose", False))
+
+
+def _step_dilution_instruments(ctx: dict) -> dict:
+    """Dilution module, paid part: Opus 5.5 extracts every dilutive instrument from the
+    latest 10-K/10-Q notes and the capital filings since. Each filing is extracted once
+    (cached by accession); free mode skips it without a request."""
+    from research.dilution.pipeline import run_instruments
+    return run_instruments(ctx["ticker"])
+
+
 def _step_bond_health(ctx: dict) -> dict:
     """
     Issuer credit / bond health snapshot. Pulls outstanding bond series
@@ -1631,6 +1646,14 @@ def _step_corpus_assembly(ctx: dict) -> dict:
     if workforce_text:
         filing_text = filing_text + "\n\n" + workforce_text
 
+    # ── 11c. Dilution: share-count math (free) + extracted instruments (paid) ──
+    # Both empty when there's nothing dilutive, so clean names add nothing.
+    dilution_text = "\n\n".join(t for t in (
+        (ctx.get("dilution") or {}).get("corpus_text", "") or "",
+        (ctx.get("dilution_instruments") or {}).get("corpus_text", "") or "") if t)
+    if dilution_text:
+        filing_text = filing_text + "\n\n" + dilution_text
+
     # ── 12. External research (independent analysts / newsletters, tier 1-2) ──
     # Appended to filing_text so the brief reasons over it as variant perception
     # alongside our own corpus.
@@ -1646,6 +1669,7 @@ def _step_corpus_assembly(ctx: dict) -> dict:
         "press_corpus_text": press_corpus_text,
         "ownership_structure_text": ownership_structure_text,
         "workforce_text": workforce_text,
+        "dilution_text": dilution_text,
         "external_research_text": external_research_text,
         "macro_corpus_text": macro_corpus_text,
         "bls_corpus_text": bls_corpus_text,
@@ -2051,6 +2075,22 @@ def build_research_steps() -> list[Step]:
             cache_key=_weekly_ticker_key,
         ),
         Step(
+            name="dilution",
+            inputs=[],
+            run=_step_dilution,
+            # Share data moves with filings; weekly matches the other EDGAR steps
+            # (the filing watcher refreshes it sooner when a capital filing lands).
+            cache_key=_weekly_ticker_key,
+        ),
+        Step(
+            name="dilution_instruments",
+            inputs=["dilution"],
+            run=_step_dilution_instruments,
+            # Paid. Re-keys weekly, but extraction is cached per filing, so a re-run
+            # only pays for filings it hasn't read yet.
+            cache_key=lambda ctx: stable_hash(_weekly_ticker_key(ctx), "dilution-instruments-v1"),
+        ),
+        Step(
             name="filing_form4",
             inputs=[],
             run=_step_filing_form4,
@@ -2124,7 +2164,7 @@ def build_research_steps() -> list[Step]:
                 "crowding_assessment", "filing_13d", "filing_form4",
                 "bond_health", "stocktwits", "social_topic_analysis",
                 "press_releases", "ownership_holders", "workforce_signal",
-                "external_research",
+                "external_research", "dilution", "dilution_instruments",
             ],
             run=_step_corpus_assembly,
             # Pure string concat — content hash on every input ensures
@@ -2136,7 +2176,7 @@ def build_research_steps() -> list[Step]:
                 "crowding_assessment", "filing_13d", "filing_form4",
                 "bond_health", "stocktwits", "social_topic_analysis",
                 "press_releases", "ownership_holders", "workforce_signal",
-                "external_research",
+                "external_research", "dilution", "dilution_instruments",
             ),
         ),
         Step(

@@ -30,7 +30,7 @@ from research.dag.steps import build_research_steps
 FREE_STEPS = [
     "financials", "consensus", "market_overlay", "press_releases", "peer_comps",
     "quarterly_financials", "crowding_assessment", "filing_13d", "ownership_holders",
-    "filing_form4", "workforce_signal", "bond_health", "bear_research",
+    "filing_form4", "workforce_signal", "bond_health", "bear_research", "dilution",
 ]
 # Skips the slow SEC crawls (ownership holders, 13D, insider net worth) and Polygon history.
 LIGHT_STEPS = [

@@ -62,17 +62,19 @@ QUIET_FORMS = {"4", "4/A", "144", "144/A", "3", "5"}   # logged and refreshed, n
 ITEM_STEPS = {
     "2.02": ["consensus", "market_overlay", "press_releases", "quarterly_financials"],   # earnings
     "2.05": ["workforce_signal", "press_releases"],                                        # restructuring
-    "1.01": ["press_releases"], "2.01": ["press_releases", "financials"],
+    "1.01": ["press_releases", "dilution"], "2.01": ["press_releases", "financials"],
+    "3.02": ["dilution"],                                                                  # unregistered equity sale
     "5.02": ["press_releases"], "7.01": ["press_releases"], "8.01": ["press_releases"],
-    "2.03": ["bond_health"], "2.04": ["bond_health"],
+    "2.03": ["bond_health", "dilution"], "2.04": ["bond_health"],
 }
 FORM_STEPS = {
-    "10-Q": ["financials", "quarterly_financials", "bond_health"],
-    "10-K": ["financials", "quarterly_financials", "bond_health", "peer_comps"],
+    "10-Q": ["financials", "quarterly_financials", "bond_health", "dilution"],
+    "10-K": ["financials", "quarterly_financials", "bond_health", "peer_comps", "dilution"],
     "20-F": ["financials", "quarterly_financials"],
     "40-F": ["financials", "quarterly_financials"],
     "6-K": ["press_releases", "quarterly_financials"],
-    "4": ["filing_form4"],
+    "4": ["filing_form4", "dilution"],
+    "S-3": ["dilution"], "S-3ASR": ["dilution"], "424B5": ["dilution"], "424B3": ["dilution"],
     "SC 13D": ["filing_13d", "ownership_holders"], "SCHEDULE 13D": ["filing_13d", "ownership_holders"],
     "SC 13G": ["ownership_holders"], "SCHEDULE 13G": ["ownership_holders"],
 }
