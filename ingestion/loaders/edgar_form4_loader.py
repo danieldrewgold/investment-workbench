@@ -615,6 +615,178 @@ def fetch_form4_filings(
 
 
 # --------------------------------------------------------------------------
+# Full history, line level (dilution / alignment module)
+# --------------------------------------------------------------------------
+# Every Form 4 / 4-A since `since`, both tables, with footnote text and the
+# 10b5-1 checkbox, one row per table line in insider_transaction. Raw XML is
+# cached on disk by accession, so a refresh only downloads new filings.
+
+FORM4_CACHE = Path("data") / "dilution" / "form4"
+
+_MONTHS = {m: i for i, m in enumerate(
+    ["january", "february", "march", "april", "may", "june", "july", "august",
+     "september", "october", "november", "december"], 1)}
+
+
+def _plan_adoption_date(text: str) -> str | None:
+    """'...pursuant to a Rule 10b5-1 trading plan adopted on March 3, 2025' -> 2025-03-03."""
+    m = re.search(r"adopted[^.]{0,80}?\b(?:on\s+)?([A-Z][a-z]+)\s+(\d{1,2}),\s+(\d{4})", text)
+    if m and m.group(1).lower() in _MONTHS:
+        return f"{m.group(3)}-{_MONTHS[m.group(1).lower()]:02d}-{int(m.group(2)):02d}"
+    m = re.search(r"adopted[^.]{0,80}?\b(\d{1,2})/(\d{1,2})/(\d{2,4})", text)
+    if m:
+        y = int(m.group(3))
+        y = y + 2000 if y < 100 else y
+        return f"{y}-{int(m.group(1)):02d}-{int(m.group(2)):02d}"
+    return None
+
+
+def parse_form4_lines(xml_text: str) -> dict | None:
+    """One Form 4 -> {owners, relationship, aff10b5One, lines[]}. Each line carries
+    its footnote text. Pure (no I/O), unit-tested with fixture XMLs."""
+    from ingestion.loaders._edgar_utils import safe_xml_fromstring
+    try:
+        root = safe_xml_fromstring(xml_text)
+    except ET.ParseError:
+        return None
+    footnotes = {fn.get("id"): " ".join("".join(fn.itertext()).split())
+                 for fn in root.iter("footnote")}
+    owners, rels = [], []
+    for owner in root.findall("reportingOwner"):
+        oid = owner.find("reportingOwnerId")
+        name = _xml_text(oid, "rptOwnerName") if oid is not None else ""
+        cik = _xml_text(oid, "rptOwnerCik") if oid is not None else ""
+        rel = owner.find("reportingOwnerRelationship")
+        parts = []
+        if rel is not None:
+            if _xml_text(rel, "isDirector").lower() in ("1", "true"):
+                parts.append("Director")
+            if _xml_text(rel, "isOfficer").lower() in ("1", "true"):
+                parts.append("Officer: " + (_xml_text(rel, "officerTitle") or "officer"))
+            if _xml_text(rel, "isTenPercentOwner").lower() in ("1", "true"):
+                parts.append("10% Owner")
+            if _xml_text(rel, "isOther").lower() in ("1", "true"):
+                parts.append("Other: " + (_xml_text(rel, "otherText") or "other"))
+        owners.append({"name": name, "cik": cik.lstrip("0"), "title": _xml_text(rel, "officerTitle")
+                       if rel is not None else ""})
+        rels.append("; ".join(parts))
+    aff = (root.findtext("aff10b5One") or "").strip().lower()
+    checkbox = 1 if aff in ("1", "true") else (0 if aff in ("0", "false") else None)
+
+    def f(s):
+        try:
+            return float(s) if s not in ("", None) else None
+        except ValueError:
+            return None
+
+    lines = []
+    for table, tx_tag, derivative in (("nonDerivativeTable", "nonDerivativeTransaction", False),
+                                      ("derivativeTable", "derivativeTransaction", True)):
+        t = root.find(table)
+        if t is None:
+            continue
+        for tx in t.findall(tx_tag):
+            coding = tx.find("transactionCoding")
+            amounts = tx.find("transactionAmounts")
+            post = tx.find("postTransactionAmounts")
+            refs = sorted({fn.get("id") or "" for fn in tx.iter("footnoteId")} - {""})
+            text = " ".join(f"[{r}] {footnotes.get(r, '')}" for r in refs)
+            line = {
+                "security_title": _xml_text(tx, "securityTitle"),
+                "transaction_date": _xml_text_deep(tx, "transactionDate"),
+                "transaction_code": _xml_text(coding, "transactionCode") if coding is not None else "",
+                "shares": f(_xml_text(amounts, "transactionShares")) or 0.0 if amounts is not None else 0.0,
+                "price": f(_xml_text(amounts, "transactionPricePerShare")) if amounts is not None else None,
+                "acquired_disposed": _xml_text(amounts, "transactionAcquiredDisposedCode") if amounts is not None else "",
+                "ownership_after": f(_xml_text(post, "sharesOwnedFollowingTransaction")) if post is not None else None,
+                "direct_indirect": _xml_text_deep(tx, "ownershipNature/directOrIndirectOwnership"),
+                "is_derivative": derivative,
+                "footnotes": text,
+            }
+            if derivative:
+                line["exercise_price"] = f(_xml_text(tx, "conversionOrExercisePrice"))
+                line["underlying_shares"] = f(_xml_text_deep(tx, "underlyingSecurity/underlyingSecurityShares"))
+            mentions_plan = bool(re.search(r"10b5-?1", text, re.I))
+            line["is_10b5_1"] = 1 if (checkbox == 1 or mentions_plan) else checkbox
+            line["plan_adoption_date"] = _plan_adoption_date(text) if mentions_plan else None
+            lines.append(line)
+    return {"owners": owners, "relationship": " | ".join(r for r in rels if r),
+            "aff10b5One": checkbox, "period": root.findtext("periodOfReport"), "lines": lines}
+
+
+def _form4_xml(filing: dict) -> str | None:
+    """Raw XML for one Form 4 (disk cache by accession). The primary document is the
+    XSL-rendered path; the raw XML has the same file name at the folder root."""
+    from ingestion.loaders._edgar_utils import sec_get
+    FORM4_CACHE.mkdir(parents=True, exist_ok=True)
+    cache = FORM4_CACHE / f"{filing['accessionNumber']}.xml"
+    if cache.exists():
+        return cache.read_text(encoding="utf-8")
+    name = (filing.get("primaryDocument") or "").split("/")[-1]
+    if not name.endswith(".xml"):
+        return None
+    try:
+        text = sec_get(f"{filing['folder']}/{name}", accept="application/xml").text
+    except Exception:
+        return None
+    cache.write_text(text, encoding="utf-8")
+    return text
+
+
+def load_form4_history(ticker: str, db=None, *, since: str = "2020-01-01", verbose: bool = False) -> dict:
+    """Fetch, parse and store every Form 4 / 4-A line for the issuer since `since`."""
+    from core.provenance.database import RunContext, init_db, new_id, upsert
+    from ingestion.loaders._edgar_utils import resolve_cik
+    from ingestion.loaders.edgar_filing_index import all_filings, submissions
+    from research.dilution import store as S
+
+    db = db or init_db()
+    cik = resolve_cik(ticker)
+    if not cik:
+        raise ValueError(f"{ticker}: no SEC CIK")
+    sub = submissions(cik)
+    filings = [r for r in all_filings(cik, since=since) if r["form"] in ("4", "4/A")]
+    n_lines = n_failed = 0
+    with RunContext(db, "form4_history", {"ticker": ticker.upper(), "since": since}) as run:
+        cid = S.company_id(db, cik=cik, ticker=ticker, name=sub.get("name", ""),
+                           fiscal_year_end=sub.get("fiscalYearEnd"))
+        for i, fl in enumerate(filings):
+            xml = _form4_xml(fl)
+            parsed = parse_form4_lines(xml) if xml else None
+            if not parsed:
+                n_failed += 1
+                continue
+            did = S.filing_doc(db, accession=fl["accessionNumber"], cik=cik, form=fl["form"],
+                               filed=fl["filingDate"], company=cid, run_id=run.run_id,
+                               url=f"{fl['folder']}/{(fl.get('primaryDocument') or '')}")
+            owner = parsed["owners"][0] if parsed["owners"] else {"name": "UNKNOWN", "cik": "", "title": ""}
+            names = "; ".join(o["name"] for o in parsed["owners"]) or owner["name"]
+            for line_no, ln in enumerate(parsed["lines"]):
+                upsert(db, "insider_transaction", {
+                    "transaction_id": new_id(), "company_id": cid,
+                    "accession": fl["accessionNumber"], "line_no": line_no,
+                    "insider_name": names, "insider_cik": owner["cik"], "insider_title": owner["title"],
+                    "relationship": parsed["relationship"],
+                    "transaction_date": ln["transaction_date"] or fl["filingDate"],
+                    "transaction_code": ln["transaction_code"] or "?",
+                    "acquired_disposed": ln["acquired_disposed"], "is_derivative": int(ln["is_derivative"]),
+                    "security_title": ln["security_title"], "shares": ln["shares"], "price": ln["price"],
+                    "value": (ln["shares"] * ln["price"]) if ln["price"] is not None else None,
+                    "ownership_after": ln["ownership_after"], "direct_indirect": ln["direct_indirect"],
+                    "footnotes": ln["footnotes"], "is_10b5_1": ln["is_10b5_1"],
+                    "plan_adoption_date": ln["plan_adoption_date"],
+                    "source_document_id": did, "run_id": run.run_id,
+                }, conflict_columns=["accession", "line_no"],
+                    update_columns=["insider_title", "relationship", "price", "value", "ownership_after",
+                                    "footnotes", "is_10b5_1", "plan_adoption_date", "source_document_id", "run_id"])
+                n_lines += 1
+            if verbose and i % 50 == 49:
+                print(f"  {i + 1}/{len(filings)} Form 4s", flush=True)
+        db.commit()
+    return {"filings": len(filings), "lines": n_lines, "unparsed": n_failed}
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 

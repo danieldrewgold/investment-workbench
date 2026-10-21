@@ -509,25 +509,88 @@ CREATE TABLE IF NOT EXISTS share_count_snapshot (
     UNIQUE(company_id, as_of_date, count_type)
 );
 
--- PURPOSE: Insider transactions from parsed Form 4 XML.
--- NATURAL KEY: (company_id, insider_name, transaction_date, transaction_code, shares)
+-- PURPOSE: Insider transactions from parsed Form 4 XML, one row per table line.
+-- NATURAL KEY: (accession, line_no). The earlier key (company, insider, date,
+--   code, shares) collapsed two identical lots sold the same day.
 -- IDEMPOTENCY: UPSERT on natural key.
 -- LAYER: Normalized
 CREATE TABLE IF NOT EXISTS insider_transaction (
     transaction_id  TEXT PRIMARY KEY,
     company_id      TEXT NOT NULL REFERENCES company(company_id),
+    accession       TEXT NOT NULL,              -- Form 4 accession number
+    line_no         INTEGER NOT NULL,           -- position in the filing (derivative lines after non-derivative)
     insider_name    TEXT NOT NULL,
+    insider_cik     TEXT,
     insider_title   TEXT,
+    relationship    TEXT,                       -- "Director; Officer: CEO; 10% Owner"
     transaction_date TEXT NOT NULL,
     transaction_code TEXT NOT NULL,
     transaction_type TEXT,
+    acquired_disposed TEXT,                     -- A | D
+    is_derivative   INTEGER DEFAULT 0,
+    security_title  TEXT,
     shares          REAL NOT NULL,
     price           REAL,
     value           REAL,
     ownership_after REAL,
+    direct_indirect TEXT,                       -- D | I
+    footnotes       TEXT,                       -- full text of every footnote this line references
+    is_10b5_1       INTEGER,                    -- 1 checkbox or footnote says so, 0 no, NULL not stated
+    plan_adoption_date TEXT,                    -- from footnote text when disclosed
+    classification  TEXT,                       -- mechanical | 10b5_1 | discretionary | purchase | other
+    is_routine      INTEGER,                    -- Cohen-Malloy-Pomorski routine trader
+    pct_of_holdings_sold REAL,                  -- sold / owned before, for dispositions
     source_document_id TEXT REFERENCES source_document(document_id),
     run_id          TEXT REFERENCES run(run_id),
-    UNIQUE(company_id, insider_name, transaction_date, transaction_code, shares)
+    UNIQUE(accession, line_no)
+);
+
+-- PURPOSE: Every potentially dilutive instrument, extracted from filings (LLM,
+--   cited) and tracked through its lifecycle. Terms not stated in the filing
+--   stay NULL and are listed in null_flags; nothing is inferred.
+-- NATURAL KEY: (company_id, instrument_key) - normalized type + name + issue date
+-- IDEMPOTENCY: UPSERT on natural key. Exchanges/repurchases retire the old row
+--   (status + superseded_by) instead of duplicating it. `verified` is set by hand.
+-- LAYER: Normalized
+CREATE TABLE IF NOT EXISTS dilutive_instruments (
+    instrument_id   TEXT PRIMARY KEY,
+    company_id      TEXT NOT NULL REFERENCES company(company_id),
+    instrument_key  TEXT NOT NULL,
+    instrument_type TEXT NOT NULL,              -- convertible_note | convertible_preferred | warrant | option |
+                                                -- rsu_psu | atm_program | equity_line | prepaid_forward |
+                                                -- earnout | acquisition_stock_consideration
+    name            TEXT NOT NULL,
+    issue_date      TEXT,
+    maturity_date   TEXT,                       -- maturity or expiry
+    put_dates       TEXT,                       -- JSON list of holder put dates
+    principal       REAL,                       -- principal / notional, USD
+    coupon_pct      REAL,
+    pik_pct         REAL,
+    conversion_price REAL,
+    conversion_rate_per_1000 REAL,
+    strike          REAL,
+    shares_underlying REAL,
+    settlement      TEXT,                       -- physical | cash | net_share | issuer_election
+    call_terms      TEXT,                       -- JSON: e.g. {"provisional_call_pct": 130, "from": "2028-06-01"}
+    capped_call_strike REAL,
+    capped_call_cap REAL,
+    ratio_schedule  TEXT,                       -- JSON collar / exchange-ratio schedule
+    toxic_features  TEXT,                       -- JSON list: price_reset | variable_price | ratchet ...
+    remaining_capacity REAL,                    -- ATM / equity line, USD
+    status          TEXT NOT NULL DEFAULT 'outstanding',  -- outstanding | exchanged | repurchased |
+                                                -- converted | expired
+    superseded_by   TEXT REFERENCES dilutive_instruments(instrument_id),
+    as_of_date      TEXT,                       -- balance-sheet date the amounts are stated at
+    source_accession TEXT NOT NULL,
+    source_section  TEXT,
+    source_snippet  TEXT,                       -- verbatim supporting text
+    confidence      REAL,
+    null_flags      TEXT,                       -- JSON list of terms the filing did not state
+    verified        INTEGER NOT NULL DEFAULT 0, -- set by hand only
+    run_id          TEXT REFERENCES run(run_id),
+    created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    UNIQUE(company_id, instrument_key)
 );
 
 
@@ -1032,7 +1095,7 @@ TABLE_INDEX = {
     "Research design": ["research_plan", "research_question", "key_driver", "workstream", "kill_condition"],
     "Time-series": ["metric_definition", "company_metric_series", "external_metric_series", "guidance_point", "consensus_snapshot"],
     "Estimates": ["estimate_case", "estimate_assumption", "estimate_driver", "estimate_output"],
-    "Capital allocation": ["capital_action", "share_count_snapshot", "insider_transaction"],
+    "Capital allocation": ["capital_action", "share_count_snapshot", "insider_transaction", "dilutive_instruments"],
     "Claims/thesis": ["thesis", "thesis_revision", "claim", "claim_evidence_link", "claim_estimate_link"],
     "Decision/packaging": ["decision_assessment", "packaged_output"],
     "Business understanding": ["business_context"],
@@ -1043,4 +1106,4 @@ TABLE_INDEX = {
 }
 
 TOTAL_TABLES = sum(len(v) for v in TABLE_INDEX.values())
-assert TOTAL_TABLES == 48, f"Expected 48 tables, got {TOTAL_TABLES}"
+assert TOTAL_TABLES == 49, f"Expected 49 tables, got {TOTAL_TABLES}"

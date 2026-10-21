@@ -164,11 +164,24 @@ RULES = {
         "update_columns": ["share_count", "source_document_id", "run_id"],
     },
     "insider_transaction": {
-        "natural_key": ["company_id", "insider_name", "transaction_date",
-                        "transaction_code", "shares"],
+        "natural_key": ["accession", "line_no"],
         "conflict": "UPSERT",
-        "update_columns": ["price", "value", "insider_title", "ownership_after",
-                           "source_document_id", "run_id"],
+        "update_columns": ["price", "value", "insider_title", "relationship", "ownership_after",
+                           "footnotes", "is_10b5_1", "plan_adoption_date", "classification",
+                           "is_routine", "pct_of_holdings_sold", "source_document_id", "run_id"],
+        "note": "One row per Form 4 table line. classification/is_routine are derived and refreshed.",
+    },
+    "dilutive_instruments": {
+        "natural_key": ["company_id", "instrument_key"],
+        "conflict": "UPSERT",
+        "update_columns": ["maturity_date", "put_dates", "principal", "coupon_pct", "pik_pct",
+                           "conversion_price", "conversion_rate_per_1000", "strike",
+                           "shares_underlying", "settlement", "call_terms", "capped_call_strike",
+                           "capped_call_cap", "ratio_schedule", "toxic_features",
+                           "remaining_capacity", "status", "superseded_by", "as_of_date",
+                           "source_accession", "source_section", "source_snippet", "confidence",
+                           "null_flags", "run_id", "updated_at"],
+        "note": "Never updates `verified` (manual). Lifecycle retires rows via status + superseded_by.",
     },
 
     # ── Claims/thesis ──
@@ -237,4 +250,4 @@ RULES = {
     },
 }
 
-assert len(RULES) == 38, f"Expected 38 rules, got {len(RULES)}"
+assert len(RULES) == 39, f"Expected 39 rules, got {len(RULES)}"
