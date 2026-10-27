@@ -56,6 +56,7 @@ HIDDEN_FROM_SITE = {"GIII"}
 EXPORT_PORT = 8799
 PUBLISH_MIN_GAP_H = 1.0     # batch bursts of filings into one push
 SEEN_KEEP = 200
+TRANSCRIPT_CALLS_PER_NIGHT = 20   # Alpha Vantage free tier is ~25/day, shared with the financials step
 QUIET_FORMS = {"4", "4/A", "144", "144/A", "3", "5"}   # logged and refreshed, no desktop alert
 
 # 8-K item -> free steps it changes. Items not listed still refresh the press panel.
@@ -453,6 +454,13 @@ def run_pass(*, do_publish: bool, dry_run: bool, nightly: bool = False, no_push:
         notify(f"{len(alertable)} new filing(s)", body)
 
     if nightly:                                             # heavy work, scheduled overnight
+        try:                                                # transcripts: free AV trickle, no model calls
+            from research import av_transcripts
+            tr = av_transcripts.nightly(TRANSCRIPT_CALLS_PER_NIGHT, log=lambda m: _log(m))
+            if tr.get("tickers_updated"):
+                state["_dirty"] = True
+        except Exception as e:
+            _log(f"transcripts failed: {type(e).__name__}: {e}")
         import refresh_data
         from research.company_registry import COMPANY_REGISTRY
         _log(f"nightly light refresh: {len(tickers)} names")

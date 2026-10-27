@@ -165,7 +165,10 @@ def fiscal_quarter(period_end: str, fye_mmdd: str | None) -> tuple[int, int]:
     """(fiscal_year, fiscal_quarter) for a quarter ending on period_end, given the
     fiscal year end as MMDD (submissions JSON). 52/53-week ends within a week count."""
     d = date.fromisoformat(period_end)
-    fye_m = int((fye_mmdd or "1231")[:2])
+    fye = fye_mmdd or "1231"
+    fye_m = int(fye[:2])
+    if int(fye[2:] or 31) <= 7:                           # 52/53-week year ending early in a month
+        fye_m = (fye_m - 2) % 12 + 1                      # (DPZ "0102", WDC "0703") = previous month
     shift = 0 if d.day >= 24 else -1                      # a 52/53-week quarter may end a few days early
     m = (d.month + shift - 1) % 12 + 1
     y = d.year - (1 if d.month + shift < 1 else 0)

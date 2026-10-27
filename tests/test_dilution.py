@@ -77,6 +77,9 @@ def test_fiscal_quarter():
     assert X.fiscal_quarter("2027-03-31", "0630") == (2027, 3)
     assert X.fiscal_quarter("2025-11-22", "0829") == (2026, 1)       # 52/53-week, quarter ends early in month
     assert X.fiscal_quarter("2026-08-29", "0829") == (2026, 4)
+    assert X.fiscal_quarter("2026-09-06", "0102") == (2026, 3)       # DPZ: year ends Jan 2 = December
+    assert X.fiscal_quarter("2027-01-03", "0102") == (2026, 4)
+    assert X.fiscal_quarter("2026-10-02", "0703") == (2027, 1)       # WDC: year ends Jul 3 = June
 
 
 def test_cover_shares_sum_classes():

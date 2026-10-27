@@ -82,6 +82,17 @@ def _step_transcripts(ctx: dict) -> dict:
             except Exception as e:
                 if verbose:
                     print(f"  [transcripts] Yahoo fallback failed: {type(e).__name__}: {e}")
+        # Alpha Vantage transcripts (nightly trickle) and the quarters already cached:
+        # with the EarningsCall subscription lapsed, `raw` is often empty, and an
+        # empty result must never replace transcripts we already have.
+        try:
+            from research import av_transcripts as AV
+            _, cached = AV._cached_quarters(ticker)
+            raw = AV.merge(AV.merge(cached, list(AV.stored(ticker).values()), keep=99), raw,
+                           keep=max(12, len(cached)))
+        except Exception as e:
+            if verbose:
+                print(f"  [transcripts] cache/AV merge failed: {type(e).__name__}: {e}")
         text = _digest_quarters(raw) or ""
     except Exception as e:
         return {"text": "", "raw_quarters": [], "error": str(e), "char_count": 0}
