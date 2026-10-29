@@ -47,8 +47,8 @@ UNIVERSE_FILE = ROOT / "data" / "transcript_universe.txt"
 DAG_CACHE = ROOT / "data" / "dag_cache"
 RESEARCHED_QUARTERS = 12
 EXTRA_QUARTERS = 2              # extras exist for analyst coverage: the latest calls show who covers them
-MISS_RETRY_DAYS = 7              # a call AV doesn't have yet is retried after this
-FRESH_CALL_GRACE_DAYS = 1        # AV usually posts within a day of the call
+MISS_RETRY_DAYS = 3              # a call AV does not have yet is retried after this
+FRESH_CALL_GRACE_DAYS = 4        # AV posts calls a few days after they happen
 
 
 class AVLimit(RuntimeError):
@@ -67,19 +67,25 @@ def _key() -> str:
     return k
 
 
-def fetch_av(symbol: str, label: str) -> list[dict]:
+def fetch_av(symbol: str, label: str, _tries: int = 4) -> list[dict]:
     """Raw AV transcript segments for one fiscal quarter label ("2026Q2"). [] when AV
-    doesn't have it. Raises AVLimit when the daily/minute quota is hit."""
-    r = httpx.get("https://www.alphavantage.co/query", timeout=60,
-                  params={"function": "EARNINGS_CALL_TRANSCRIPT", "symbol": symbol, "quarter": label,
-                          "apikey": _key()})
-    d = r.json()
-    note = d.get("Information") or d.get("Note") or d.get("Error Message")
-    if note and not d.get("transcript"):
-        if re.search(r"rate limit|requests per|premium|frequency", note, re.I):
+    doesn't have it. A burst warning ("1 request per second") waits and retries;
+    only the daily cap raises AVLimit."""
+    for attempt in range(_tries):
+        r = httpx.get("https://www.alphavantage.co/query", timeout=60,
+                      params={"function": "EARNINGS_CALL_TRANSCRIPT", "symbol": symbol, "quarter": label,
+                              "apikey": _key()})
+        d = r.json()
+        note = d.get("Information") or d.get("Note") or d.get("Error Message")
+        if not note or d.get("transcript"):
+            return d.get("transcript") or []
+        if re.search(r"per day|daily", note, re.I):
             raise AVLimit(note[:200])
+        if re.search(r"per second|per minute|sparingly|frequency", note, re.I):
+            time.sleep(15 * (attempt + 1))
+            continue
         return []
-    return d.get("transcript") or []
+    raise AVLimit("still rate-limited after retries")
 
 
 def to_quarter(segments: list[dict], *, symbol: str, label: str, date: str) -> dict:
@@ -341,7 +347,7 @@ def nightly(max_calls: int = 20, log=print) -> dict:
             changed.add(t)
         else:
             missed += 1
-        time.sleep(1.5)                                  # stay well under 5 requests/minute
+        time.sleep(13)                                   # AV free tier: stay under 5 requests/minute
     for t in sorted(changed):
         publish(t)
     st["days"] = {d: n for d, n in st["days"].items() if d >= (dt.date.today() - dt.timedelta(days=14)).isoformat()}
