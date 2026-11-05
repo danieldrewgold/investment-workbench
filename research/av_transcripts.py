@@ -79,11 +79,13 @@ def fetch_av(symbol: str, label: str, _tries: int = 4) -> list[dict]:
         note = d.get("Information") or d.get("Note") or d.get("Error Message")
         if not note or d.get("transcript"):
             return d.get("transcript") or []
-        if re.search(r"per day|daily", note, re.I):
-            raise AVLimit(note[:200])
+        # The burst warning ("...more sparingly (1 request per second)...") also says
+        # "remove all daily rate limits", so test it before the daily cap.
         if re.search(r"per second|per minute|sparingly|frequency", note, re.I):
             time.sleep(15 * (attempt + 1))
             continue
+        if re.search(r"requests per day", note, re.I):
+            raise AVLimit(note[:200])
         return []
     raise AVLimit("still rate-limited after retries")
 
