@@ -14,7 +14,7 @@ suites = [
     ("Call layer (21)", "tests/test_call_layer.py"),
     ("Scenarios (11)", "tests/test_scenarios.py"),
     ("Dilution (24)", "tests/test_dilution.py"),
-    ("AV transcripts (4)", "tests/test_av_transcripts.py"),
+    ("AV transcripts (10)", "tests/test_av_transcripts.py"),
 ]
 
 total_pass = total_fail = 0

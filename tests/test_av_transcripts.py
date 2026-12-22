@@ -46,19 +46,93 @@ def test_to_quarter_shape():
 
 
 def test_year_offset_learned_from_cached_dates():
-    orig_cached, orig_state = A._cached_quarters, A._state
+    orig = A._cached_quarters
     try:
-        A._state = lambda: {"misses": {}, "days": {}}
-        # Dick's style: we derive FY2027 Q2, the cache (EarningsCall) calls it 2026 Q2
+        # Dick's style: our end-year label is FY2027 Q2, the cache calls it 2026 Q2
         A._cached_quarters = lambda t: (None, [_q(2026, 2, date="2026-08-25")])
         calls = [{"label": "2027Q2", "date": "2026-08-26"}, {"label": "2027Q1", "date": "2026-05-27"}]
         assert A.year_offset("DKS", calls) == -1
         A._cached_quarters = lambda t: (None, [])
         assert A.year_offset("NEW", calls) == 0                   # nothing to learn from
-        A._state = lambda: {"year_offset": {"NEW": -1}}
-        assert A.year_offset("NEW", calls) == -1                  # remembered from a past fetch
     finally:
-        A._cached_quarters, A._state = orig_cached, orig_state
+        A._cached_quarters = orig
+
+
+def test_ambiguous_year_ends():
+    assert A._ambiguous("0131") and A._ambiguous("0201") and A._ambiguous("0228")
+    assert not any(A._ambiguous(f) for f in ("1231", "0102", "0630", "0331", None))
+
+
+def test_stated_year():
+    y = A.stated_year
+    assert y("Welcome to the Home Depot Third Quarter 2025 Earnings Call.", 3) == 2025
+    assert y("Best Buy's third quarter fiscal '26 earnings call", 3) == 2026
+    assert y("the Microsoft Fiscal Year 2026 Fourth Quarter Earnings Conference Call", 4) == 2026
+    assert y("Third quarter earnings. EBITDA increased 3.9% compared with Q3 2025.", 3) is None      # year-ago comparison
+    assert y("growth of nearly 8% in the third quarter of 2025", 3) is None
+    assert y("third quarter ended November 1, 2025", 3) is None   # a calendar date, not a fiscal year
+
+
+def test_check_year():
+    c = A.check_year
+    assert c("our Third Quarter 2025 call", "2026Q3", "2026-11-17") == "stale"
+    assert c("our Third Quarter 2026 call", "2026Q3", "2026-11-18") == "ok"
+    assert c("third quarter ended November 1, 2025", "2026Q3", "2026-11-20") == "stale"
+    assert c("Good morning.", "2026Q3", "2026-11-20") == "unknown"
+    # Buckle: prior-year figures come first, but the call's own dates place it
+    assert c("third quarter fiscal 2024 sales; as of November 21, 2025", "2025Q3", "2025-11-21") == "ok"
+
+
+def _fetch(replies, call, prior=None, state=None):
+    """Run fetch_one against canned AV replies ({label: opening text}); returns (result, state, asked, saved)."""
+    import tempfile
+    orig = (A.STORE, A.fetch_av, A.time.sleep)
+    asked, state = [], state or {"misses": {}, "days": {}}
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            A.STORE = Path(d)
+            A.time.sleep = lambda s: None
+
+            def fake(sym, lab):
+                asked.append(lab)
+                return [{"speaker": "Operator", "title": "", "content": replies[lab]}] if lab in replies else []
+            A.fetch_av = fake
+            res = A.fetch_one("FIXT", call, state, prior=prior)
+            saved = {k: v["date"] for k, v in A.stored("FIXT").items()}
+        finally:
+            A.STORE, A.fetch_av, A.time.sleep = orig
+    return res, state, asked, saved
+
+
+CALL = {"label": "2026Q3", "av_label": "2027Q3", "date": "2026-11-17", "fye": "0131"}
+PRIOR = {"label": "2025Q3", "date": "2025-11-18"}
+
+
+def test_last_years_call_is_never_saved_as_this_years():
+    res, st, asked, saved = _fetch({"2026Q3": "Third Quarter 2025 Earnings Call"}, CALL, PRIOR)
+    assert res == "miss" and saved == {"2025Q3": "2025-11-18"}    # kept, under the quarter it belongs to
+    assert asked == ["2027Q3", "2026Q3"] and sum(st["days"].values()) == 2      # both requests counted
+    res, st, asked, saved = _fetch({"2027Q3": "Third Quarter 2026 Earnings Call"}, CALL, PRIOR, st)
+    assert res == "ok" and asked == ["2027Q3"] and saved == {"2026Q3": "2026-11-17"}
+    assert not st["misses"]
+
+
+def test_start_year_label_accepted_when_the_call_confirms_it():
+    res, st, asked, saved = _fetch({"2026Q3": "Target third quarter 2026 earnings"}, CALL, PRIOR)
+    assert res == "ok" and saved == {"2026Q3": "2026-11-17"} and st["av_form"] == {"FIXT": 1}
+    res, _, _, saved = _fetch({"2026Q3": "Good morning."}, CALL, PRIOR)
+    assert res == "miss" and saved == {}                          # unprovable: not saved
+
+
+def test_miss_backoff():
+    import datetime as dt
+    d = dt.date(2026, 12, 22)
+    ago = lambda n: (d - dt.timedelta(days=n)).isoformat()       # noqa: E731
+    assert A._due(None, d)
+    assert not A._due({"last": ago(2), "n": 1}, d) and A._due({"last": ago(3), "n": 1}, d)
+    assert not A._due({"last": ago(20), "n": 3}, d) and A._due({"last": ago(21), "n": 3}, d)
+    assert not A._due({"last": ago(60), "n": 9}, d)
+    assert not A._due(ago(3), d) and A._due(ago(7), d)            # entries from before backoff
 
 
 if __name__ == "__main__":
