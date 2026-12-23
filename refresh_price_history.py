@@ -36,7 +36,7 @@ def _series(t, period, interval, fmt):
 
 def build(ticker: str) -> dict | None:
     import yfinance as yf
-    t = yf.Ticker(ticker)
+    t = yf.Ticker(ticker.replace(".", "-"))
     daily = _series(t, "6y", "1d", "%Y-%m-%d")
     if not daily:
         daily = _series(t, "max", "1d", "%Y-%m-%d")

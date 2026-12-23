@@ -467,6 +467,13 @@ def run_pass(*, do_publish: bool, dry_run: bool, nightly: bool = False, no_push:
                 state["_dirty"] = True
         except Exception as e:
             _log(f"transcripts failed: {type(e).__name__}: {e}")
+        for script in ("refresh_valuation.py", "refresh_price_history.py"):   # yfinance only; charts, targets
+            try:
+                r = subprocess.run([sys.executable, script], capture_output=True, text=True, timeout=1200,
+                                   env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                _log(f"{script}: " + ("ok" if r.returncode == 0 else f"failed: {r.stderr.strip()[-200:]}"))
+            except Exception as e:
+                _log(f"{script} failed: {type(e).__name__}: {e}")
         state["_light_refresh"] = _now()
         state["_dirty"] = True
         _save_json(STATE, state)

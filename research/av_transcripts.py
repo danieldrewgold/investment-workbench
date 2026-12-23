@@ -450,10 +450,11 @@ def all_expected(tickers: list[str]) -> dict[str, list[dict]]:
 
 def plan(max_items: int = 5000) -> list[tuple[int, str, dict]]:
     """Wanted calls in priority order, without any AV request:
-    0 = any name's call from the last 45 days
-    1 = an extra name's latest call (breadth: who covers it)
-    2 = backfill researched names toward 12 quarters
-    3 = an extra name's older calls"""
+    0 = a researched name's latest call, or its first two (its page is on the site)
+    1 = an extra name's call from the last 45 days
+    2 = an extra name's latest call (breadth: who covers it)
+    3 = backfill researched names toward 12 quarters
+    4 = an extra name's older calls"""
     st, today = _state(), dt.date.today()
     want: list[tuple[int, str, dict]] = []
     uni = universe()
@@ -471,7 +472,10 @@ def plan(max_items: int = 5000) -> list[tuple[int, str, dict]]:
                 continue
             c["prior"] = next((x for x in calls if x["label"] == shift(c["label"], -1)), None)
             extra = keep == EXTRA_QUARTERS
-            pri = 0 if age <= 45 else (1 if extra and i == 0 else 3 if extra else 2)
+            if extra:
+                pri = 1 if age <= 45 else 2 if i == 0 else 4
+            else:
+                pri = 0 if i == 0 or len(have) < 2 and i < 2 else 3
             want.append((pri, t, c))
     want.sort(key=lambda w: (w[0], -int(w[2]["date"].replace("-", ""))))
     return want[:max_items]
@@ -514,7 +518,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if "--plan" in a:
         p = plan()
-        print(f"{len(p)} wanted calls (priority 0 = recent):")
+        print(f"{len(p)} wanted calls (priority 0 = site names first):")
         for pri, t, c in p[:60]:
             print(f"  {pri} {t:6s} {c['label']}  call {c['date']}")
     elif "--nightly" in a:

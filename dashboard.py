@@ -105,7 +105,7 @@ FN_DESC = {
     "research_brief": "The one rich Claude reasoning call: drivers, edge hypothesis, contradictions, narrative synthesis.",
     "edge_detector": "Back-solves consensus, computes variant drivers, scores actionability, sets the edge verdict.",
     "estimate_model": "Mechanical schema-driven EPS build from the brief's drivers + components.",
-    "valuation": "Applies a multiple to our EPS -> implied price, upside, sensitivity.",
+    "valuation": "Our EPS against consensus; the implied price applies the market's own multiple while the run is current.",
     "adversarial": "Independent challenge pass: new contradictions, blind spots, structural critiques.",
     "evidence_audit": "Audits each driver component against its cited evidence.",
     "claim_verifier": "Extracts factual claims from the brief and web-verifies them.",
@@ -197,6 +197,77 @@ def files_for(ticker, folder):
     if not os.path.isdir(folder):
         return []
     return sorted((os.path.basename(p) for p in glob.glob(os.path.join(folder, ticker + "_*"))), reverse=True)
+
+
+def _px(t):
+    """Freshest price on hand: live quote, else the saved tape."""
+    p = (_LIVE.get(t.upper()) or {}).get("price")
+    if not isinstance(p, (int, float)):
+        p = (((_safe_load(os.path.join(DATA, "quotes.json")) or {}).get("quotes") or {}).get(t.upper()) or {}).get("price")
+    return p if isinstance(p, (int, float)) and p > 0 else None
+
+
+def company_name(t, d=None):
+    """Company name; many saved runs only stored the ticker."""
+    n = ((d or {}).get("name") or "").strip()
+    if not n or n.upper() == t.upper():
+        n = (val_snapshot(t).get("name") or "").strip()
+    return n if n.upper() != t.upper() else ""
+
+
+def last_traded(t):
+    """Last close date when the stock has stopped trading (acquired, delisted), else ""."""
+    daily = (price_hist(t) or {}).get("daily") or []
+    try:
+        gap = (datetime.now() - datetime.strptime(daily[-1][0], "%Y-%m-%d")).days
+    except (IndexError, ValueError):
+        return ""
+    return daily[-1][0] if gap > 14 else ""
+
+
+def est_view(t, d, stamp=""):
+    from research.site_view import estimate_view
+    if last_traded(t):
+        return {"ok": False, "reason": f"stock stopped trading ({_day(last_traded(t))}); page kept as an archive",
+                "eps": None, "cons": None, "gap_pct": None, "label": "", "implied": None}
+    from research.site_view import split_since, superseded
+    vs = val_snapshot(t)
+    e = estimate_view(d, _px(t), run_stamp=stamp or "", last_fy_end=vs.get("last_fy_end") or "",
+                      split=split_since(vs.get("splits"), stamp))
+    if superseded(stamp, call_dates(t), f"{datetime.now():%Y-%m-%d}"):
+        e["implied"] = None                          # an old gap on today's price would read as a live target
+    return e
+
+
+_CONS_CACHE = {}
+
+
+def fresh_consensus(t, d, stamp=""):
+    """The nightly-refreshed Street numbers when they're newer than the run, else the run's own."""
+    saved = (d or {}).get("consensus_full") or {}
+    st = cache_steps(t).get("consensus")
+    if not st:
+        return saved
+    if _CONS_CACHE.get(t, (None,))[0] != st:
+        _CONS_CACHE[t] = (st, ((_safe_load(st[0]) or {}).get("output") or {}).get("full") or {})
+    full = _CONS_CACHE[t][1]
+    newer = f"{datetime.fromtimestamp(st[1]):%Y%m%d}" >= str(stamp or "")[:8]
+    has = isinstance((full.get("current_year") or {}).get("eps_mean"), (int, float))
+    return full if newer and has else saved
+
+
+_CALLS_CACHE = {}
+
+
+def call_dates(t):
+    """Dates of the earnings calls on file, newest first."""
+    st = cache_steps(t).get("transcripts")
+    if not st:
+        return []
+    if _CALLS_CACHE.get(t, (None,))[0] != st:
+        qs = ((_safe_load(st[0]) or {}).get("output") or {}).get("raw_quarters") or []
+        _CALLS_CACHE[t] = (st, sorted((str(q.get("date") or "")[:10] for q in qs if q.get("text")), reverse=True))
+    return _CALLS_CACHE[t][1]
 
 
 def _human(s):
@@ -314,10 +385,11 @@ def preview(key, out):
             if out.get("priced_in") is not None:
                 chip("priced-in", "yes" if out.get("priced_in") else "no")
         elif key == "valuation":
-            chip("implied", num(out.get("implied_price"), pre="$"))
-            up = out.get("upside_pct")
-            chip("upside", signed_pct(up), "up" if isinstance(up, (int, float)) and up > 0 else "dn")
-            chip("mult", num(out.get("applied_multiple"), suf="x", d=1))
+            up = out.get("eps_gap_pct")
+            chip("our eps", num(out.get("our_eps")))
+            chip("vs consensus", signed_pct(up), "up" if isinstance(up, (int, float)) and up > 0 else "dn")
+            if out.get("implied_price"):
+                chip("implied", num(out["implied_price"], pre="$"))
         elif key == "estimate_model":
             chip("our eps", num(out.get("our_eps")))
             chip("Δ eps", num(out.get("sum_eps_impact")))
@@ -412,7 +484,7 @@ def render_estimates(d, plabels=None):
           "h+='<div class=erow><span>analysts</span><span>'+(o.n||'-')+'</span></div>';"
           "if(m==='eps'){h+='<div class=erow><span>revision (90d)</span><span>'+fm(o.d90)+' -&gt; '+fm(o.now)+'</span></div>';"
           "h+='<div class=erow><span>up / down (30d)</span><span>'+(o.up||0)+' up / '+(o.dn||0)+' down</span></div>';}"
-          "h+='<div class=erow style=\"border-top:1px solid var(--bd);margin-top:6px;padding-top:6px\"><span>our model (fwd)</span><b>'+fm(our)+'</b></div>';"
+          "if(our!=null)h+='<div class=erow style=\"border-top:1px solid var(--bd);margin-top:6px;padding-top:6px\"><span>our model (fwd)</span><b>'+fm(our)+'</b></div>';"
           "if(our!=null&&o.mean){var dl=(our-o.mean)/o.mean*100;h+='<div class=erow><span>vs consensus</span><b class=\"'+(dl>=0?'up':'dn')+'\">'+(dl>=0?'+':'')+dl.toFixed(1)+'%</b></div>';}"
           "document.getElementById('edet').innerHTML=h;}</script>")
     return table + detail + js
@@ -476,12 +548,12 @@ def _price_ladder(b, price, ev):
     marks = (f'<div style="position:absolute;left:{pos(ev):.2f}%;top:-5px;bottom:-5px;border-left:2px dashed var(--ac)"></div>'
              f'<div style="position:absolute;left:{pos(price):.2f}%;top:-6px;bottom:-6px;width:2px;background:var(--tx)"></div>'
              f'<div style="position:absolute;left:{pos(price):.2f}%;bottom:100%;transform:translateX(-50%);margin-bottom:7px;'
-             f'font-size:11.5px;white-space:nowrap"><b>${price:.2f}</b> <span class="dim">close</span></div>')
+             f'font-size:11.5px;white-space:nowrap"><b>${price:.2f}</b></div>')
     return (f'<div style="position:relative;height:26px;margin:30px 0 32px;border-radius:5px;background:var(--surf2)">'
             f'{segs}{marks}{ticks}</div>')
 
 
-def render_call(d):
+def render_call(d, cv=None, stamp="", dates=()):
     """The call panel: stance, thesis, price, expected value, multiple, scenarios,
     catalysts and kill criteria. Shows the failure reasons when the call failed."""
     if d.get("call_error"):
@@ -489,25 +561,44 @@ def render_call(d):
                 '<p class="muted" style="font-size:12px">%s</p>' % esc(d["call_error"]))
     res = d.get("call") or {}
     c, dv, lp = res.get("call") or {}, res.get("derived") or {}, res.get("live_price") or {}
-    stance = (c.get("stance") or "").replace("_", " ").upper()
+    if cv:
+        # Re-mark to the page's price: cases and weighted value are fixed, the stance and returns move.
+        lp = {**lp, "price": cv["price"], "session_date": "" if cv["moved"] else lp.get("session_date", "")}
+        dv = {**dv, "expected_return_pct": cv["ev_return_pct"], "conviction": cv["conviction"],
+              "scenarios": {n: {**x, "return_pct": cv["returns"].get(n, x.get("return_pct"))}
+                            for n, x in (dv.get("scenarios") or {}).items()}}
+    stance = (cv["stance"] if cv else c.get("stance") or "").replace("_", " ").upper()
     color = {"LONG": "up", "SHORT": "dn", "AVOID": "dn"}.get(stance, "muted")
     evr = dv.get("expected_return_pct")
     head = ('<div style="display:flex;gap:18px;align-items:baseline;flex-wrap:wrap">'
             '<span class="%s" style="font-size:22px;font-weight:700">%s</span>'
             '<span class="muted">%s conviction</span>'
-            '<span>price <b>$%s</b> <span class="dim">(close %s)</span></span>'
+            '<span>price <b>$%s</b> <span class="dim">%s</span></span>'
             '<span>expected value <b>$%s</b> <span class="%s">(%s)</span></span></div>') % (
         color, esc(stance), esc(dv.get("conviction") or c.get("conviction") or ""),
-        num(lp.get("price")), esc(lp.get("session_date", "")), num(dv.get("expected_value")),
+        num(lp.get("price")), esc(f"(close {lp['session_date']})" if lp.get("session_date") else "(latest)"), num(dv.get("expected_value")),
         "up" if (evr or 0) >= 0 else "dn", esc(f"{evr:+.1f}%" if evr is not None else "n/a"))
-    parts = [head, '<p style="font-size:15px;margin:10px 0">%s</p>' % esc(c.get("thesis", ""))]
+    from research.call.text import strip_tags
+    from research.site_view import results_since
+    parts = [head]
+    if cv and cv["moved"]:
+        same = cv["stance"] == cv["run_stance"]
+        later = results_since(stamp, list(dates))
+        parts.append('<p style="margin:10px 0;padding:8px 12px;border-left:3px solid var(--am);background:var(--surf2)">'
+                     'Written %s at <b>$%s</b> as <b>%s</b>. The stock is now $%s, so the same cases read <b>%s</b>.%s</p>' % (
+                         esc(_fmt_stamp(stamp).rsplit(" ", 1)[0]), num(cv["run_price"]),
+                         esc((cv["run_stance"] or "").replace("_", " ").upper()), num(cv["price"]),
+                         "still " + esc(stance) if same else esc(stance),
+                         f" The cases predate the {_day(later)} earnings call and haven't been rebuilt for it." if later else ""))
+    parts.append('<p style="font-size:15px;margin:10px 0">%s%s</p>' % (
+        '<span class="dim">As written: </span>' if cv and cv["moved"] else "", esc(c.get("thesis", ""))))
     sbp = c.get("stance_by_price") or (res.get("scenario_result") or {}).get("stance_by_price")
     if sbp and lp.get("price") and dv.get("expected_value"):
         parts.append('<div style="margin:12px 0 0"><b>What would change the stance</b> '
-                     '<span class="muted" style="font-size:12px">On price, with the cases held fixed. Solid line: the close; '
+                     '<span class="muted" style="font-size:12px">On price, with the cases held fixed. Solid line: the price; '
                      'dashed: the $%s probability-weighted value.</span></div>' % num(dv["expected_value"])
                      + _price_ladder(sbp, float(lp["price"]), float(dv["expected_value"])))
-        trig = [x.strip() for x in re.split(r"(?<=\.)\s+(?=[A-Z])", c.get("data_triggers") or "") if x.strip()]
+        trig = [x.strip() for x in re.split(r"(?<=\.)\s+(?=[A-Z])", strip_tags(c.get("data_triggers") or "")) if x.strip()]
         if trig:
             parts.append('<div class="muted" style="font-size:12.5px"><b style="color:var(--tx)">On data</b>'
                          '<ul style="margin:3px 0 8px 16px;line-height:1.5">'
@@ -516,7 +607,7 @@ def render_call(d):
         parts.append('<p class="muted">What would change the stance: %s</p>' % esc(c["what_would_change_the_stance"]))
     elif c.get("no_edge_trigger"):
         parts.append('<p class="muted">What would create an edge: %s</p>' % esc(c["no_edge_trigger"]))
-    if c.get("why_not_short") and c.get("stance") == "avoid":
+    if c.get("why_not_short") and stance == "AVOID" and not (cv and cv["moved"]):
         parts.append('<p class="muted">Why not short: %s</p>' % esc(c["why_not_short"]))
     sr = res.get("scenario_result") or {}
     wd = c.get("where_we_differ") or []
@@ -527,12 +618,13 @@ def render_call(d):
     k, pi = sr.get("consensus") or {}, sr.get("price_implies") or {}
     if k:
         parts.append('<p class="muted">Consensus $%s sits %s. The price implies EPS of $%s at our base multiple.</p>' % (
-            num(k.get("eps")), esc(k.get("position", "")), num(pi.get("eps_at_base_multiple"))))
+            num(k.get("eps")), esc(k.get("position", "")),
+            num(cv["price"] / pi["base_multiple"] if cv and pi.get("base_multiple") else pi.get("eps_at_base_multiple"))))
     mv = c.get("multiple_view") or {}
     if mv:
         from research.call.text import split_basis
         label, extra = split_basis(mv.get("basis", ""))
-        parts.append('<p><b>Multiple:</b> %sx%s looks <b>%s</b>, likely to <b>%s</b>. <span class="muted">%s</span></p>' % (
+        parts.append('<p><b>Multiple' + (" at the run price" if cv and cv["moved"] else "") + ':</b> %sx%s looks <b>%s</b>, likely to <b>%s</b>. <span class="muted">%s</span></p>' % (
             esc(str(mv.get("current_multiple"))), esc(" " + label if label else ""), esc(mv.get("verdict", "")),
             esc(mv.get("direction", "")), esc((extra + " " if extra else "") + (mv.get("reasoning") or ""))))
     rows = ""
@@ -1391,7 +1483,7 @@ def _fin_takeaway(series):
 # --------------------------------------------------------------------------
 
 CSS = """
-:root{--bg:#0d1014;--surf:#14181e;--surf2:#1b212a;--bd:#262d37;--bd2:#36404d;
+:root{color-scheme:dark;--bg:#0d1014;--surf:#14181e;--surf2:#1b212a;--bd:#262d37;--bd2:#36404d;
 --tx:#e8ebf1;--mut:#929aa6;--dim:#646c78;--ac:#5b9bff;--gd:#41d18f;--rd:#f2616b;
 --am:#f3b14e;--pu:#b08bff;}
 *{box-sizing:border-box}
@@ -1510,6 +1602,12 @@ details>summary::-webkit-details-marker{display:none}
 .ctabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin:0 0 16px;flex-wrap:wrap}
 .ct{padding:7px 14px;font-size:13px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
 .ct:hover{color:var(--tx);text-decoration:none}.ct.on{color:var(--ac);border-bottom-color:var(--ac)}
+@media (max-width:760px){
+.side{display:none}.main{padding:14px 12px 60px;overflow-x:auto}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.top{gap:9px;padding:8px 10px}#omni{min-width:0}.top .lnk .kbd,.top .lnk:last-child{display:none}
+.grid{grid-template-columns:minmax(0,1fr)!important}.ctabs{overflow-x:auto;white-space:nowrap}
+}
 """
 
 JS_TMPL = """
@@ -1953,52 +2051,73 @@ def panel(title, body, fn_key=None, ticker=None, full=False):
 # Pages
 # --------------------------------------------------------------------------
 
+def _day(iso):
+    try:
+        x = datetime.strptime(str(iso)[:10], "%Y-%m-%d")
+        return f"{x:%b} {x.day}, {x.year}"
+    except ValueError:
+        return "—"
+
+
 def home_page(q=""):
-    results = list_results()
-    rows = []
+    from research.site_view import call_view, consensus_now, split_since, superseded
+    results, today, n_old = list_results(), f"{datetime.now():%Y-%m-%d}", 0
+    views, waiting, ncalls = [], [], 0
     for t in sorted(results.keys()):
         d, stamp = load_result(t)
         d = d or {}
-        ea, val = d.get("edge_assessment") or {}, d.get("valuation") or {}
-        cr = d.get("call") or {}
-        sr = cr.get("scenario_result") or {}
-        if cr.get("call") and sr:
-            # Names with a call show the call's numbers; others keep the earlier model's.
-            stance = (cr["call"].get("stance") or "").replace("_", " ").upper()
-            up = sr.get("expected_return_pct")
-            ours, cons = (sr.get("cases") or {}).get("base", {}).get("eps"), (sr.get("consensus") or {}).get("eps")
-            dec = f"{((cr.get('derived') or {}).get('conviction') or '').capitalize()} conviction"
+        px, dates = _px(t), call_dates(t)
+        ncalls += len(dates)
+        cv = call_view(d.get("call"), px)
+        name = ('<td data-v="%s"><a href="/co/%s"><b>%s</b></a> <span class="dim">%s</span></td>' % (
+            esc(t), urllib.parse.quote(t), esc(t), esc(_short_name(company_name(t, d), 34))))
+        run_day = _fmt_stamp(stamp).rsplit(" ", 1)[0]
+        if cv:
+            cases, cons = d["call"]["scenario_result"]["cases"], (d["call"]["scenario_result"].get("consensus") or {}).get("eps")
+            label, move, ours, kind = cv["stance"].replace("_", " ").upper(), cv["ev_return_pct"], cases["base"]["eps"], "Full call"
         else:
-            stance = _human(ea.get("verdict")) or "—"
-            up, ours, cons = val.get("upside_pct"), d.get("post_eps"), d.get("consensus_eps")
-            dec = _human(d.get("decision_verdict")) or "—"
-        upc = "up" if isinstance(up, (int, float)) and up > 0 else ("dn" if isinstance(up, (int, float)) else "")
-        act = ea.get("actionability_score")
-        rows.append(
-            '<tr><td data-v="%s"><a href="/co/%s"><b>%s</b></a> <span class="dim">%s</span></td>'
-            '<td>%s</td><td class="num" data-v="%s">%s</td>'
-            '<td class="num %s" data-v="%s">%s</td><td class="num" data-v="%s">%s / %s</td>'
-            '<td>%s</td><td class="dim" data-v="%s">%s</td><td class="num">%d</td></tr>' % (
-                esc(t), urllib.parse.quote(t), esc(t), esc((d.get("name") or "")[:30]),
-                esc(stance),
-                esc(act if act is not None else -1), num(act, d=3) if act is not None else "—",
-                upc, esc(up if up is not None else -999), signed_pct(up) if up is not None else "—",
-                esc(ours if ours is not None else -1), num(ours), num(cons),
-                esc(dec), esc(stamp), esc(_fmt_stamp(stamp)), len(results[t])))
+            e = est_view(t, d, stamp)
+            if not e["ok"]:
+                waiting.append((t, name, px, dates, run_day, e["reason"]))
+                continue
+            label, move, ours, cons, kind = e["label"], e["gap_pct"], e["eps"], e["cons"], "EPS view"
+        yr = "next_year" if cv else "current_year"
+        ref = "current_year"                         # the year-ago EPS there identifies the fiscal year
+        saved, fresh, k = d.get("consensus_full") or {}, fresh_consensus(t, d, stamp), split_since(val_snapshot(t).get("splits"), stamp)
+        now = (fresh.get(yr) or {}).get("eps_mean") if consensus_now(saved.get(ref), fresh.get(ref), k) is not None else None
+        old = superseded(stamp, dates, today)
+        n_old += old
+        versus = "vs price" if cv else "vs consensus"
+        upc = "up" if move > 0.05 else "dn" if move < -0.05 else ""
+        views.append((0 if cv else 1, -abs(move), (
+            '<tr>%s<td data-v="%s"><b>%s</b> <span class="dim">%s</span></td><td class="num" data-v="%s">%s</td>'
+            '<td class="num" style="white-space:nowrap" data-v="%s">%s / %s</td><td class="num" data-v="%s">%s</td><td data-v="%s" style="white-space:nowrap"><span class="mono %s">%s</span> '
+            '<span class="dim">%s</span></td><td class="dim" data-v="%s" style="white-space:nowrap">%s%s</td></tr>') % (
+                name, esc(label), esc(label), esc(kind if cv else ""), esc(px or -1), num(px, pre="$") if px else "—",
+                esc(ours), num(ours), num(cons), esc(now or -99), num(now), esc(move), upc, signed_pct(move), versus, esc(stamp), esc(run_day),
+                " *" if old else "")))
+    views.sort(key=lambda v: v[:2])
     table = """<table id="scr"><thead><tr>
-<th onclick="sortTable(scr,0,this)">Ticker</th><th onclick="sortTable(scr,1,this)">Stance / edge</th>
-<th onclick="sortTable(scr,2,this)">Action score</th><th onclick="sortTable(scr,3,this)">Upside</th>
-<th onclick="sortTable(scr,4,this)">Our / cons EPS</th><th onclick="sortTable(scr,5,this)">Conviction / decision</th>
-<th onclick="sortTable(scr,6,this)">Latest</th><th onclick="sortTable(scr,7,this)">Runs</th></tr></thead><tbody>%s</tbody></table>""" % "".join(rows)
+<th onclick="sortTable(scr,0,this)">Company</th><th onclick="sortTable(scr,1,this)">View</th>
+<th onclick="sortTable(scr,2,this)">Price</th><th onclick="sortTable(scr,3,this)">Our / cons EPS</th>
+<th onclick="sortTable(scr,4,this)">Cons now</th><th onclick="sortTable(scr,5,this)">Gap</th>
+<th onclick="sortTable(scr,6,this)">Run</th>
+</tr></thead><tbody>%s</tbody></table>""" % "".join(v[2] for v in views)
+    wrows = "".join(
+        '<tr>%s<td class="num" data-v="%s">%s</td><td class="num" data-v="%d">%s</td><td class="dim" data-v="%s">%s</td>'
+        '<td class="dim">%s</td></tr>' % (name, esc(px or -1), num(px, pre="$") if px else "—", len(dates), len(dates) or "—",
+                                          esc(dates[0] if dates else ""), _day(dates[0]) if dates else "—", esc(why))
+        for t, name, px, dates, _, why in waiting)
+    wait_block = """<h2 style="margin:26px 0 4px">Data pages, our estimate withheld (%d)</h2>
+<p class="sub">These pages still carry filings, ownership, transcripts and press. Our EPS returns once the name is re-run on the current model.</p>
+<table id="scr2"><thead><tr><th onclick="sortTable(scr2,0,this)">Company</th><th onclick="sortTable(scr2,1,this)">Price</th>
+<th onclick="sortTable(scr2,2,this)">Calls on file</th><th onclick="sortTable(scr2,3,this)">Latest call</th>
+<th>Why it's withheld</th></tr></thead><tbody>%s</tbody></table>""" % (len(waiting), wrows) if waiting else ""
     nrun = sum(len(v) for v in results.values())
-    stat = ('<div class="stat" style="margin-bottom:16px">'
-            '<div class="b"><div class="l">Tickers</div><div class="v">%d</div></div>'
-            '<div class="b"><div class="l">Runs</div><div class="v">%d</div></div>'
-            '<div class="b"><div class="l">Functions</div><div class="v">%d</div></div>'
-            '<div class="b"><div class="l">Reports</div><div class="v">%d</div></div>'
-            '<div class="b"><div class="l">Exports</div><div class="v">%d</div></div></div>') % (
-        len(results), nrun, len(FUNCTIONS),
-        len(glob.glob(os.path.join(REPORTS, "*"))), len(glob.glob(os.path.join(EXPORTS, "*"))))
+    stat = '<div class="stat" style="margin-bottom:16px">' + "".join(
+        f'<div class="b"><div class="l">{l}</div><div class="v">{v:,}</div></div>' for l, v in (
+            ("Companies", len(results)), ("Research runs", nrun), ("Earnings calls on file", ncalls),
+            ("Pipeline functions", len(FUNCTIONS)))) + "</div>"
     feed = home_news()
     sectors = sorted({it["sector"] for it in feed if it["sector"]})
     chips = ('<button class="btn nf-f on" onclick="nfilter(this,\'\')">All</button>'
@@ -2021,11 +2140,14 @@ def home_page(q=""):
     if not results:
         table += ('<p class="muted" style="margin-top:14px">No research runs yet. Run one from the repo root, '
                   'then refresh: <code>python cli.py research COST --verbose</code></p>')
-    ncall = sum(1 for t in results if ((load_result(t)[0] or {}).get("call") or {}).get("call"))
-    cap = ('<p class="sub" style="margin:8px 0 0">Names with a call (%d so far) show its stance, expected-value upside '
-           'and next-year EPS. The rest show the earlier mechanical model (edge score, implied upside), kept as a '
-           'diagnostic until they are re-run.</p>' % ncall)
-    body = '<h1>Screener</h1>' + stat + table + cap + news_block
+    cap = ('<p class="sub" style="margin:8px 0 0"><b>Full call:</b> bull, base and bear EPS built from the reported cost lines; '
+           'the stance follows the current price. <b>The rest:</b> consensus EPS adjusted only where the research found a '
+           'specific disagreement, as of the run date. <b>Cons now:</b> where the Street sits today for the same year.'
+           + (' * Results have come out since this run.' if n_old else "") + '</p>')
+    intro = ('<h1>Screener</h1><p class="sub">Equity research on %d companies, built from SEC filings, earnings calls, '
+             'consensus and ownership data. Click a name for its full page.</p>') % len(results) if results else "<h1>Screener</h1>"
+    head2 = f'<h2 style="margin:6px 0 8px">Our views ({len(views)})</h2>' if views else ""
+    body = intro + stat + (head2 + table + cap if results else table) + wait_block + news_block
     return layout("Home", body, "home")
 
 
@@ -2048,29 +2170,36 @@ def company_page(ticker, run=None):
     runs = list_results().get(ticker, [])
     ea, val = d.get("edge_assessment") or {}, d.get("valuation") or {}
     cf = d.get("consensus_full") or {}
+    if not run:
+        cf = fresh_consensus(ticker, d, stamp)
     up = val.get("upside_pct")
     upc = "up" if isinstance(up, (int, float)) and up > 0 else ("dn" if isinstance(up, (int, float)) else "")
     dec = _human(d.get("decision_verdict")) or "—"
     verdict = _human(ea.get("verdict")) or "—"
     call_res = d.get("call") or {}
     has_call = bool(call_res.get("call"))
+    from research.site_view import call_view
+    cv = call_view(call_res, None if run else _px(ticker)) if has_call else None    # an old run keeps its own price
+    ev_ = est_view(ticker, d, stamp)
     if has_call:
         # The call replaces the edge score and decision-gate labels (now diagnostics).
         dv = call_res.get("derived") or {}
-        verdict = (call_res["call"].get("stance") or "").replace("_", " ").upper()
-        dec = "EV %+.1f%% · %s conviction" % (dv.get("expected_return_pct") or 0, dv.get("conviction") or "")
+        verdict = (cv["stance"] if cv else call_res["call"].get("stance") or "").replace("_", " ").upper()
+        dec = "weighted value %+.1f%% vs price · %s conviction" % (
+            cv["ev_return_pct"] if cv else dv.get("expected_return_pct") or 0, (cv or dv).get("conviction") or "")
+    elif ev_["ok"]:
+        verdict, dec = f'EPS {ev_["label"].lower()}', f'our EPS {signed_pct(ev_["gap_pct"])} vs consensus'
+    else:
+        verdict, dec = "Archive" if last_traded(ticker) else "Estimate awaiting a re-run", ev_["reason"]
 
     # header strip
     header = ('<h1>%s <span class="muted" style="font-size:15px;font-weight:400">%s</span></h1>'
               '<p class="sub">run %s · %d run(s) · '
               '<span class="pill %s">%s</span> '
               '<span class="pill %s">%s</span></p>') % (
-        esc(ticker), esc(d.get("name") or ""), esc(_fmt_stamp(stamp)), len(runs),
-        "g" if verdict == "LONG" or (("probable" in str(verdict).lower() or "edge" in str(verdict).lower())
-                                      and "no " not in str(verdict).lower()) else "",
-        esc(verdict),
-        "g" if "valuable" in str(dec).lower() and "not" not in str(dec).lower() else "a" if "not " in str(dec).lower() else "",
-        esc(dec))
+        esc(ticker), esc(company_name(ticker, d)), esc(_fmt_stamp(stamp)), len(runs),
+        "g" if verdict in ("LONG", "EPS above consensus") else "a" if verdict in ("AVOID", "SHORT", "EPS below consensus") else "",
+        esc(verdict), "", esc(dec))
 
     # quote / valuation stat strip
     vs = val_snapshot(ticker)
@@ -2078,9 +2207,8 @@ def company_page(ticker, run=None):
     avg_tgt = vs.get("avg_price_target")
     if avg_tgt is None and isinstance(pt, dict):
         avg_tgt = pt.get("mean")
-    tgt_up = vs.get("target_upside_pct")
-    if tgt_up is None and isinstance(avg_tgt, (int, float)) and val.get("current_price"):
-        tgt_up = round((avg_tgt / val["current_price"] - 1) * 100, 1)
+    px_now = _px(ticker) or vs.get("current_price") or val.get("current_price")
+    tgt_up = round((avg_tgt / px_now - 1) * 100, 1) if isinstance(avg_tgt, (int, float)) and px_now else None
     n_an = vs.get("n_analysts") or cf.get("max_analysts")
     hv, hl = vs.get("headline_multiple"), vs.get("headline_label")
     # Market cap / EV — derive mkt cap from the freshest server-side price ×
@@ -2104,7 +2232,7 @@ def company_page(ticker, run=None):
         sr = call_res.get("scenario_result") or {}
         cs = sr.get("cases") or {}
         bc, fy1 = cs.get("base") or {}, (sr.get("base_year") or {}).get("fy", 0) + 1
-        cons1, evr = (sr.get("consensus") or {}).get("eps"), sr.get("expected_return_pct")
+        cons1, evr = (sr.get("consensus") or {}).get("eps"), cv["ev_return_pct"] if cv else sr.get("expected_return_pct")
         mid = [cell("Weighted value", num(sr.get("expected_value"), pre="$"),
                     (signed_pct(evr) + " vs px") if evr is not None else "", scls="up" if (evr or 0) >= 0 else "dn"),
                cell("Base target", num(bc.get("target"), pre="$"), f"{bc.get('multiple', 0):.0f}x FY{fy1} base EPS"),
@@ -2113,16 +2241,17 @@ def company_page(ticker, run=None):
                cell(f"Cons FY{fy1}E", num(cons1),
                     ("ours " + signed_pct((bc["eps"] / cons1 - 1) * 100)) if cons1 and bc.get("eps") else "")]
     else:
-        mid = [cell("Implied", num(val.get("implied_price"), pre="$")),
-               cell("Upside", signed_pct(up) if up is not None else "—", vcls=upc),
-               cell("Our EPS", num(d.get("post_eps"))), cell("Cons EPS", num(d.get("consensus_eps")))]
+        mid = [] if not ev_["ok"] else (
+            [cell("Our EPS", num(ev_["eps"]), signed_pct(ev_["gap_pct"]) + " vs consensus",
+                  scls="up" if ev_["gap_pct"] > 0.05 else "dn" if ev_["gap_pct"] < -0.05 else ""),
+             cell("Cons EPS", num(ev_["cons"]), "at the run date")]
+            + ([cell("Implied", num(ev_["implied"], pre="$"), "our EPS at the market multiple")] if ev_["implied"] else []))
     qstat = ('<div class="stat">'
              f'<div class="b"><div class="l">Price <span class="livedot" title="live">&#9679;</span></div>'
-             f'<div class="v" data-live="{esc(ticker)}">{num(val.get("current_price"), pre="$")}</div></div>'
+             f'<div class="v" data-live="{esc(ticker)}">{num(px_now, pre="$")}</div></div>'
              + cell("Mkt cap", _big_money(mktcap)) + cell("EV", _big_money(ev_v))
              + "".join(mid[:2])
-             + cell("Fwd valuation", num(hv, suf="x", d=1) if hv is not None else num(val.get("applied_multiple"), suf="x", d=1),
-                    esc(hl or (val.get("multiple_source") or "").replace("_", " ")[:20]))
+             + cell("Fwd valuation", num(hv, suf="x", d=1) if hv is not None else "—", esc(hl or ""))
              + "".join(mid[2:])
              + cell("Avg price tgt", num(avg_tgt, pre="$") if isinstance(avg_tgt, (int, float)) else "—",
                     (signed_pct(tgt_up) + " vs px") if isinstance(tgt_up, (int, float)) else "",
@@ -2141,9 +2270,9 @@ def company_page(ticker, run=None):
     edge_body = render_value({_human(k): (_human(ea[k]) if k == "verdict" else ea[k])
                               for k in ("verdict", "actionability_score", "priced_in", "variant_pct", "variant_eps",
                                         "time_horizon", "catalysts", "edge_narrative") if k in ea})
-    (diag if has_call else panels).append(
-        panel("Edge (mechanical model)" if has_call else "Edge",
-              edge_body or '<span class="empty">no edge output</span>', "edge_detector", ticker))
+    if has_call:
+        diag.append(panel("Edge (mechanical model)", edge_body or '<span class="empty">no edge output</span>',
+                          "edge_detector", ticker))
     # valuation
     vmore = {}
     if vs:
@@ -2174,9 +2303,20 @@ def company_page(ticker, run=None):
         if vmore:
             panels.append(panel("Market multiples", mm_note + render_value(vmore), "valuation", ticker))
     else:
+        if ev_["ok"]:
+            why = "; ".join((x.get("rationale") or "") for x in (d.get("eps_build") or {}).get("claim_impacts") or []
+                            if abs(x.get("eps_impact") or 0) > 1e-9)
+            txt = (f'Our EPS of ${ev_["eps"]:.2f} against consensus of ${ev_["cons"]:.2f} is a {signed_pct(ev_["gap_pct"])} gap. '
+                   + ("The research found no EPS disagreement with the Street." if ev_["label"] == "In line" else
+                      "At the multiple the market pays on consensus, the price moves by the same amount." if ev_["implied"] else
+                      "Both are as of the run date; results have come out since."))
+            est_body = f'<p>{esc(txt)}</p>' + (f'<p class="muted" style="font-size:12px">{esc(why)}</p>' if why else "")
+        else:
+            est_body = (f'<p class="muted">Our EPS and implied value are withheld: {esc(ev_["reason"])}. '
+                        'The rest of the page still applies.</p>')
+        panels.append(panel("Our estimate", est_body, None, ticker))
         if vmore:
-            val_body += mm_note + render_value(vmore)
-        panels.append(panel("Valuation", val_body or '<span class="empty">—</span>', "valuation", ticker))
+            panels.append(panel("Market multiples", mm_note + render_value(vmore), None, ticker))
     # estimates (matrix: line item x period, click a cell to drill)
     steps = cache_steps(ticker)
     qf = None
@@ -2184,7 +2324,9 @@ def company_page(ticker, run=None):
         raw = _safe_load(steps["quarterly_financials"][0]) or {}
         qf = (raw.get("output") or {}).get("corpus_text")
     panels.append(panel("Estimates vs consensus",
-                        render_estimates(d, _period_labels(_parse_q_full(qf))),
+                        render_estimates({**d, "consensus_full": cf} if ev_["ok"] and ev_["implied"] else
+                                         {**d, "consensus_full": cf, "post_eps": None, "post_revenue": None},
+                                         _period_labels(_parse_q_full(qf))),
                         "consensus", ticker, full=True))
     # financial trajectory chart
     series = parse_quarterly(qf)
@@ -2277,7 +2419,8 @@ def company_page(ticker, run=None):
         n = os.path.basename(call_res.get(key) or "")
         if n and n in reports:
             key_files.append(("report", n, lbl))
-    for ext, lbl in ((".docx", "Word report"), (".xlsx", "Excel model")):
+    # Files from a run whose estimate is withheld stay in the full list, not up front.
+    for ext, lbl in ((".docx", "Word report"), (".xlsx", "Excel model")) if has_call or ev_["ok"] else ():
         for kind, names in (("report", reports), ("export", exports)):
             n = next((x for x in names if x.endswith(ext) and "test" not in x.lower()), None)
             if n:
@@ -2336,7 +2479,7 @@ def company_page(ticker, run=None):
                    'when they see weakness the revenue line does not yet reflect.</p>')
         panels.insert(0, panel("⚠ Workforce / restructuring", inner, None, ticker, full=True))
     if d.get("call") or d.get("call_error"):
-        panels.insert(0, panel("The call", render_call(d), None, ticker, full=True))
+        panels.insert(0, panel("The call", render_call(d, cv, stamp, call_dates(ticker)), None, ticker, full=True))
 
     body = (header + company_tabs(ticker, "overview") + qstat + files_line
             + '<div class="grid" style="margin-top:6px">' + "".join(panels) + '</div>'
@@ -2380,7 +2523,14 @@ def function_inspector(key, ticker=None):
     tickers = all_tickers()
     have = [(t, fn_output(t, f)) for t in tickers]
     have = [(t, o) for t, o in have if o not in (None, "", [], {})]
-    cov = len(have)
+    cov, note = len(have), ""
+    if key in ("valuation", "edge_detector", "estimate_model", "decision"):
+        # Same rule as the pages: an estimate that failed the checks isn't shown as output here either.
+        ok = {t: est_view(t, *load_result(t)) for t, _ in have}
+        have = [(t, ({"our_eps": ok[t]["eps"], "consensus_eps": ok[t]["cons"], "eps_gap_pct": ok[t]["gap_pct"],
+                      "implied_price": ok[t]["implied"]} if key == "valuation" else o)) for t, o in have if ok[t]["ok"]]
+        note = (f'<p class="sub">{cov - len(have)} names are left out: their last estimate predates the current model or '
+                'failed a sanity check.</p>') if cov > len(have) else ""
 
     head = ('<h1>%s</h1><p class="sub">%s</p>'
             '<div class="row"><span class="pill">source <a href="#" style="color:var(--pu)">%s</a></span>'
@@ -2406,7 +2556,7 @@ def function_inspector(key, ticker=None):
     gallery = ('<!--fn-gallery--><h2 style="margin:18px 0 10px;font-size:14px">Output across the universe</h2>'
                + ('<div class="gal">%s</div>' % "".join(cards) if cards else '<p class="empty">No ticker has produced this output yet.</p>')
                + '<!--/fn-gallery-->')
-    return layout(f[1], head + focus + gallery, "fn")
+    return layout(f[1], head + note + focus + gallery, "fn")
 
 
 def compare_page(tickers):
@@ -2415,22 +2565,25 @@ def compare_page(tickers):
         opts = " ".join('<a class="tag" href="/compare?t=%s">%s</a>' % (urllib.parse.quote(t), esc(t)) for t in all_tickers())
         return layout("Compare", '<h1>Compare</h1><p class="sub">Add tickers to the URL (e.g. /compare?t=COST&amp;t=ELF) '
                       'or pick a couple:</p><div class="row">' + opts + '</div>', "compare")
-    metrics = [("Decision", lambda d: d.get("decision_verdict")),
-               ("Edge verdict", lambda d: (d.get("edge_assessment") or {}).get("verdict")),
-               ("Actionability", lambda d: num((d.get("edge_assessment") or {}).get("actionability_score"), d=3)),
-               ("Price", lambda d: num((d.get("valuation") or {}).get("current_price"), pre="$")),
-               ("Implied", lambda d: num((d.get("valuation") or {}).get("implied_price"), pre="$")),
-               ("Upside", lambda d: signed_pct((d.get("valuation") or {}).get("upside_pct"))),
-               ("Multiple", lambda d: num((d.get("valuation") or {}).get("applied_multiple"), suf="x", d=1)),
-               ("Our EPS", lambda d: num(d.get("post_eps"))),
-               ("Cons EPS", lambda d: num(d.get("consensus_eps"))),
-               ("Schema", lambda d: d.get("schema")),
-               ("Quality", lambda d: d.get("quality_line"))]
+    from research.site_view import call_view
+    cvs = {t: call_view((load_result(t)[0] or {}).get("call"), _px(t)) for t in tickers}
+    fy1 = lambda d, k: ((d["call"]["scenario_result"].get("cases") or {}).get("base") or {}).get("eps") if k == "ours" \
+        else (d["call"]["scenario_result"].get("consensus") or {}).get("eps")
+    metrics = [("Our view", lambda t, d, e: cvs[t]["stance"].replace("_", " ").upper() if cvs[t] else
+                e["label"] if e["ok"] else "estimate withheld"),
+               ("Price", lambda t, d, e: num(_px(t), pre="$")),
+               ("Our weighted value", lambda t, d, e: num(cvs[t]["ev"], pre="$") if cvs[t] else "—"),
+               ("Our EPS", lambda t, d, e: f'{num(fy1(d, "ours"))} (next FY)' if cvs[t] else num(e["eps"])),
+               ("Cons EPS", lambda t, d, e: f'{num(fy1(d, "cons"))} (next FY)' if cvs[t] else num(e["cons"]) if e["ok"] else "—"),
+               ("Multiple", lambda t, d, e: f"{num(val_snapshot(t).get('headline_multiple'), suf='x', d=1)} {val_snapshot(t).get('headline_label') or ''}"),
+               ("Avg price target", lambda t, d, e: num(val_snapshot(t).get("avg_price_target"), pre="$")),
+               ("Sector", lambda t, d, e: val_snapshot(t).get("sector"))]
     data = {t: (load_result(t)[0] or {}) for t in tickers}
+    ev = {t: est_view(t, data[t], load_result(t)[1]) for t in tickers}
     head = "".join('<th><a href="/co/%s">%s</a></th>' % (urllib.parse.quote(t), esc(t)) for t in tickers)
     rows = []
     for label, fn in metrics:
-        cells = "".join("<td>%s</td>" % (esc(fn(data[t]) if fn(data[t]) is not None else "—")) for t in tickers)
+        cells = "".join("<td>%s</td>" % esc(fn(t, data[t], ev[t]) or "—") for t in tickers)
         rows.append("<tr><td class=k>%s</td>%s</tr>" % (esc(label), cells))
     body = ('<h1>Compare</h1><p class="sub">%d names side by side.</p>'
             '<table><thead><tr><th></th>%s</tr></thead><tbody>%s</tbody></table>') % (len(tickers), head, "".join(rows))
@@ -2455,8 +2608,8 @@ def company_tabs(ticker, active):
 
 
 def _co_header(ticker, d, stamp):
-    return (f'<h1>{esc(ticker)} <span class="muted" style="font-size:15px;font-weight:400">{esc((d or {}).get("name") or "")}</span></h1>'
-            f'<p class="sub">run {esc((stamp or "").replace("_", " "))}</p>')
+    return (f'<h1>{esc(ticker)} <span class="muted" style="font-size:15px;font-weight:400">{esc(company_name(ticker, d))}</span></h1>'
+            f'<p class="sub">run {esc(_fmt_stamp(stamp))}</p>')
 
 
 def render_research_records(recs):
@@ -3367,7 +3520,7 @@ def view_estimates(ticker):
     d, stamp = load_result(ticker)
     d = d or {}
     steps = cache_steps(ticker)
-    cf = d.get("consensus_full") or {}
+    cf = fresh_consensus(ticker, d, stamp)
 
     def revB(x):
         try:
@@ -3383,7 +3536,9 @@ def view_estimates(ticker):
     qfull = _parse_q_full(qf)
 
     panels = panel("Consensus snapshot (click a cell for range and revisions)",
-                   render_estimates(d, _period_labels(qfull)), "consensus", ticker, full=True)
+                   render_estimates({**d, "consensus_full": cf} if est_view(ticker, d, stamp)["implied"] else
+                                    {**d, "consensus_full": cf, "post_eps": None, "post_revenue": None},
+                                    _period_labels(qfull)), "consensus", ticker, full=True)
     q_mat = _est_matrix(qfull, cf, annual=False, scroll_id="estscroll-q") or '<p class="empty">No quarterly history parsed.</p>'
     q_tbl = f'<div id="q-tbl">{q_mat}</div>'
     a_note = ('<p class="muted" style="font-size:11px;margin-top:6px">Annual actuals aggregate the quarterly '
@@ -3407,7 +3562,7 @@ def view_estimates(ticker):
         if ce is None:
             continue
         hrows += (f"<tr><td class='dim'>{esc(s.replace('_', ' '))}</td><td class='num'>{num(ce)}</td>"
-                  f"<td class='num'>{num(rd.get('post_eps'))}</td></tr>")
+                  f"<td class='num'>{num(rd.get('post_eps')) if est_view(ticker, rd, '')['ok'] else '—'}</td></tr>")
     if hrows:
         panels += panel("Estimate revision history (across your runs)",
                         "<p class='muted' style='font-size:11px;margin-bottom:6px'>How the captured forward consensus and our "
@@ -3532,7 +3687,7 @@ _HOLDER_SUFFIX_RE = re.compile(
 def _short_name(name, limit=30):
     """Tidy a holder label for the pie legend: drop a trailing legal suffix,
     then truncate. Idempotent on already-clean names."""
-    n = _HOLDER_SUFFIX_RE.sub("", name or "").strip(" ,")
+    n = _HOLDER_SUFFIX_RE.sub("", name or "").strip(" ,&")
     if len(n) < 4:
         n = (name or "").strip()
     return n if len(n) <= limit else n[:limit - 1] + "…"
@@ -3742,7 +3897,7 @@ def view_transcripts(ticker):
     if raw_q:
         # Full, un-truncated transcripts — one collapsible per quarter, newest first.
         inner = ('<p class="muted" style="font-size:11px;margin:0 0 8px">'
-                 f'{len(raw_q)} quarters · full prepared remarks + Q&amp;A. Click a quarter to expand.</p>')
+                 f'{len(raw_q)} earnings call{'s' if len(raw_q) != 1 else ''} · full prepared remarks + Q&amp;A. Click a quarter to expand.</p>')
         for q in raw_q:
             title = f"Q{q.get('quarter')} {q.get('year')}"
             if q.get("date"):
@@ -4014,22 +4169,27 @@ def _live_tickers():
     return sorted(t for t in ts if t and str(t).isascii())
 
 
+def _yf_sym(t):
+    return t.replace(".", "-")                       # BRK.B is BRK-B at Yahoo
+
+
 def _yf_closes(df, t, one):
-    return (df["Close"] if one else df[t]["Close"]).dropna()
+    t = _yf_sym(t)
+    return (df[t]["Close"] if t in df.columns.get_level_values(0) else df["Close"]).dropna()
 
 
 def _refresh_live_quotes(tickers):
     import yfinance as yf
-    df = yf.download(tickers, period="2d", interval="1d", progress=False,
+    df = yf.download([_yf_sym(t) for t in tickers], period="7d", interval="1d", progress=False,
                      group_by="ticker", threads=True)
     out, ts, one = {}, datetime.now().isoformat(timespec="seconds"), len(tickers) == 1
     for t in tickers:
         try:
-            closes = _yf_closes(df, t, one)
-            if len(closes) < 1:
+            closes = _yf_closes(df, t, one)          # 7 days: a missing session must not read as 0.00%
+            if len(closes) < 2:
                 continue
             price = float(closes.iloc[-1])
-            prev = float(closes.iloc[-2]) if len(closes) >= 2 else price
+            prev = float(closes.iloc[-2])
             chg = (price / prev - 1) * 100 if prev else 0.0
             out[t] = {"price": round(price, 2), "change_pct": round(chg, 2), "ts": ts}
         except Exception:
@@ -4039,7 +4199,7 @@ def _refresh_live_quotes(tickers):
 
 def _refresh_live_intraday(tickers):
     import yfinance as yf
-    df = yf.download(tickers, period="1d", interval="5m", progress=False,
+    df = yf.download([_yf_sym(t) for t in tickers], period="1d", interval="5m", progress=False,
                      group_by="ticker", threads=True)
     out, one = {}, len(tickers) == 1
     for t in tickers:
