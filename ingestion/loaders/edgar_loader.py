@@ -149,6 +149,8 @@ class EdgarLoader:
             upsert(self.conn, "insider_transaction", {
                 "transaction_id": tx_id,
                 "company_id": company_id,
+                "accession": row[0],               # filing locator; one parsed line per filing here
+                "line_no": 0,
                 "insider_name": xml_data.get("insider_name", "UNKNOWN"),
                 "insider_title": xml_data.get("insider_title"),
                 "transaction_date": xml_data.get("transaction_date", filing_date),
@@ -159,9 +161,7 @@ class EdgarLoader:
                 "value": xml_data.get("value"),
                 "source_document_id": doc_id,
                 "run_id": self.run_id,
-            }, conflict_columns=[
-                "company_id", "insider_name", "transaction_date", "transaction_code", "shares",
-            ], update_columns=[
+            }, conflict_columns=["accession", "line_no"], update_columns=[
                 "insider_title", "transaction_type", "price", "value",
                 "source_document_id", "run_id",
             ])

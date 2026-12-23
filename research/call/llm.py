@@ -23,14 +23,22 @@ def _text(data: dict) -> str:
 
 
 def call_json(system: str, user: str, *, model: str = OPUS, effort: str = "high",
-              max_tokens: int = 32000, timeout: float = 1200.0) -> dict:
-    """One Messages call that must return a JSON object. Retries 429/529."""
+              max_tokens: int = 32000, timeout: float = 1200.0,
+              json_schema: dict | None = None, usage_out: dict | None = None) -> dict:
+    """One Messages call that must return a JSON object. Retries 429/529.
+
+    json_schema: constrain the response with structured outputs (output_config.format);
+    every object in it needs "additionalProperties": false.
+    usage_out: if given, filled with the response's token usage (input/output tokens)."""
     if not ANTHROPIC_API_KEY:
         raise LLMError("ANTHROPIC_API_KEY not set")
+    output_config: dict = {"effort": effort}
+    if json_schema is not None:
+        output_config["format"] = {"type": "json_schema", "schema": json_schema}
     body = {
         "model": model,
         "max_tokens": max_tokens,
-        "output_config": {"effort": effort},
+        "output_config": output_config,
         "fallbacks": "default",
         "system": system,
         "messages": [{"role": "user", "content": user}],
@@ -51,8 +59,12 @@ def call_json(system: str, user: str, *, model: str = OPUS, effort: str = "high"
     if resp is None or resp.status_code != 200:
         raise LLMError(f"HTTP {getattr(resp, 'status_code', '?')}: {getattr(resp, 'text', '')[:300]}")
     data = resp.json()
+    if usage_out is not None:
+        usage_out.update(data.get("usage") or {})
     if data.get("stop_reason") == "refusal":
         raise LLMError("model refused")
+    if json_schema is not None and data.get("stop_reason") == "max_tokens":
+        raise LLMError("hit max_tokens; structured output is incomplete")
     text = _text(data).strip()
     if text.startswith("```"):
         text = text.split("\n", 1)[1] if "\n" in text else text

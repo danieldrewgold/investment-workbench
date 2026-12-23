@@ -19,7 +19,7 @@ import glob
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 OUT = "data/valuation_snapshot.json"
 RESULTS = "data/results"
@@ -57,9 +57,14 @@ def _f(info, *keys):
 def build(ticker: str) -> dict | None:
     import yfinance as yf
     try:
-        info = yf.Ticker(ticker).info or {}
+        tk = yf.Ticker(ticker.replace(".", "-"))
+        info = tk.info or {}
     except Exception:
         return None
+    try:
+        splits = [[i.date().isoformat(), float(x)] for i, x in tk.splits.items() if i.year >= 2026]
+    except Exception:
+        splits = []
     if not info:
         return None
 
@@ -124,11 +129,11 @@ def build(ticker: str) -> dict | None:
     if bucket == "reit" and headline_lbl:
         headline_lbl += " · no P/FFO"
 
-    # Average analyst price target: prefer cached consensus, else yfinance.
+    # Average analyst price target: today's (yfinance), else the last run's consensus.
     pt = (cf.get("price_target") or {})
-    avg_tgt = pt.get("mean") if isinstance(pt.get("mean"), (int, float)) else _f(info, "targetMeanPrice")
-    tgt_high = pt.get("high") if isinstance(pt.get("high"), (int, float)) else _f(info, "targetHighPrice")
-    tgt_low = pt.get("low") if isinstance(pt.get("low"), (int, float)) else _f(info, "targetLowPrice")
+    avg_tgt = _f(info, "targetMeanPrice") or _f(pt, "mean")
+    tgt_high = _f(info, "targetHighPrice") or _f(pt, "high")
+    tgt_low = _f(info, "targetLowPrice") or _f(pt, "low")
     n_an = _f(info, "numberOfAnalystOpinions")
     upside = round((avg_tgt / price - 1) * 100, 1) if (avg_tgt and price) else None
 
@@ -141,6 +146,14 @@ def build(ticker: str) -> dict | None:
     ev_out = ev
     if mktcap and net_debt is not None and abs(net_debt) > 4 * mktcap:
         ev_out, net_debt = None, None
+    # Statements in another currency than the quote (SONY: yen vs dollars) break every
+    # EV ratio, whatever the size. P/E stays: both sides are per-share in the quote currency.
+    mixed = bool(info.get("financialCurrency") and info.get("currency")
+                 and info["financialCurrency"] != info["currency"])
+    if mixed:
+        ev_out = net_debt = fwd_ev_ebitda = ev_ebitda_ttm = fwd_ev_sales = ev_sales_ttm = None
+        headline_val, headline_lbl = (round(fwd_pe, 1), "P/E (fwd)") if fwd_pe and fwd_pe > 0 else (None, None)
+    fy = _f(info, "lastFiscalYearEnd")
 
     return {
         "market_cap": mktcap, "enterprise_value": ev_out, "net_debt": net_debt,
@@ -155,6 +168,8 @@ def build(ticker: str) -> dict | None:
         "target_upside_pct": upside, "n_analysts": int(n_an) if n_an else None,
         "recommendation": info.get("recommendationKey") or None,
         "current_price": round(price, 2) if price else None,
+        "splits": splits, "name": info.get("longName") or info.get("shortName") or "",
+        "last_fy_end": datetime.fromtimestamp(fy, timezone.utc).date().isoformat() if fy else "",
         "sector": sector, "industry": industry, "sector_bucket": bucket,
     }
 

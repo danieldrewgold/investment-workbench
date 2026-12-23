@@ -631,15 +631,17 @@ def test_t5_insider_overlay_creates_evidence(conn, ids):
             (doc_id, "FILING", "SEC_EDGAR", "sec.gov/cmg/form4s",
              now_iso(), cid, run.run_id))
 
-        for name, title, code, shares, price in [
+        for line_no, (name, title, code, shares, price) in enumerate([
             ("NICCOL SCOTT", "CEO", "P", 5000, 58.25),
             ("BRANDT JACK", "CFO", "P", 2000, 57.80),
             ("GARNER TABASSUM", "CMO", "P", 1500, 58.10),
             ("JONES SARAH", "VP", "S", 800, 61.50),
-        ]:
+        ]):
             upsert(conn, "insider_transaction", {
                 "transaction_id": new_id(),
                 "company_id": cid,
+                "accession": "0001058090-26-000002",
+                "line_no": line_no,
                 "insider_name": name,
                 "insider_title": title,
                 "transaction_date": "2026-03-10",
@@ -650,8 +652,7 @@ def test_t5_insider_overlay_creates_evidence(conn, ids):
                 "value": shares * price,
                 "source_document_id": doc_id,
                 "run_id": run.run_id,
-            }, conflict_columns=["company_id", "insider_name", "transaction_date",
-                                 "transaction_code", "shares"],
+            }, conflict_columns=["accession", "line_no"],
             update_columns=["price", "value", "run_id"])
         conn.commit()
 

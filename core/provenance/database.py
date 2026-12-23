@@ -43,6 +43,20 @@ def hash_content(content: str | bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Bring tables whose shape changed up to the current schema before it runs.
+    insider_transaction moved to a per-line key (accession, line_no): an empty old
+    table is dropped; a populated one is kept as insider_transaction_legacy."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(insider_transaction)")}
+    if cols and "accession" not in cols:
+        n = conn.execute("SELECT COUNT(*) FROM insider_transaction").fetchone()[0]
+        if n == 0:
+            conn.execute("DROP TABLE insider_transaction")
+        else:
+            conn.execute("ALTER TABLE insider_transaction RENAME TO insider_transaction_legacy")
+        conn.commit()
+
+
 def init_db(db_path: Path = None) -> sqlite3.Connection:
     """
     Initialize the database with the canonical schema.
@@ -53,6 +67,7 @@ def init_db(db_path: Path = None) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path))
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
+    _migrate(conn)
     conn.executescript(CANONICAL_SCHEMA)
     conn.commit()
     return conn

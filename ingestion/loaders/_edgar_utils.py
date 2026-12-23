@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import os
 import re
+import threading
+import time
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -30,6 +32,65 @@ SEC_HEADERS = {
 }
 
 EDGAR_ARCHIVE_BASE = "https://www.sec.gov/Archives/edgar/data"
+
+
+# --------------------------------------------------------------------------
+# Throttled client (shared by every caller in the process)
+# --------------------------------------------------------------------------
+
+SEC_MAX_RPS = 8.0                       # SEC allows 10/s per IP; stay under it
+_rate_lock = threading.Lock()
+_next_slot = 0.0
+_client: httpx.Client | None = None
+
+
+def _wait_for_slot() -> None:
+    global _next_slot
+    with _rate_lock:
+        now = time.monotonic()
+        slot = max(now, _next_slot)
+        _next_slot = slot + 1.0 / SEC_MAX_RPS
+    if slot > now:
+        time.sleep(slot - now)
+
+
+def sec_get(url: str, *, params: dict | None = None, accept: str | None = None,
+            timeout: float = 30.0, retries: int = 4) -> httpx.Response:
+    """GET from sec.gov / data.sec.gov at <= SEC_MAX_RPS across all threads, with the
+    required User-Agent. Retries 429/5xx with backoff. Raises on final failure."""
+    global _client
+    if _client is None:
+        _client = httpx.Client(headers={"User-Agent": SEC_HEADERS["User-Agent"]},
+                               follow_redirects=True, timeout=timeout)
+    headers = {"Accept": accept} if accept else None
+    last: Exception | None = None
+    for attempt in range(retries + 1):
+        _wait_for_slot()
+        try:
+            r = _client.get(url, params=params, headers=headers, timeout=timeout)
+            if r.status_code == 429 or r.status_code >= 500:
+                last = httpx.HTTPStatusError(f"HTTP {r.status_code}", request=r.request, response=r)
+            else:
+                r.raise_for_status()
+                return r
+        except (httpx.TransportError, httpx.HTTPStatusError) as e:
+            if isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500 \
+                    and e.response.status_code != 429:
+                raise
+            last = e
+        time.sleep(min(2 ** attempt, 20))
+    raise last or RuntimeError(f"sec_get failed: {url}")
+
+
+def safe_xml_fromstring(text: str):
+    """ElementTree parse that refuses any DTD / entity declaration, so a hostile or
+    corrupted download can't trigger entity expansion or external-entity reads.
+    SEC XBRL instances and Form 4s never need a DTD."""
+    import xml.etree.ElementTree as ET
+    head = text[:4096] if isinstance(text, str) else text[:4096].decode("utf-8", "ignore")
+    if "<!DOCTYPE" in head or "<!ENTITY" in text:
+        raise ET.ParseError("DTD/entity declarations are not allowed")
+    return ET.fromstring(text)
 
 
 # --------------------------------------------------------------------------

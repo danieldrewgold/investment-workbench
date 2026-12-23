@@ -81,6 +81,8 @@ def test_insider_tx_normalization_with_provenance():
         upsert(conn, "insider_transaction", {
             "transaction_id": new_id(),
             "company_id": cid,
+            "accession": "0001058090-26-000001",
+            "line_no": 0,
             "insider_name": parsed["insider_name"],
             "insider_title": parsed["insider_title"],
             "transaction_date": parsed["transaction_date"],
@@ -91,7 +93,7 @@ def test_insider_tx_normalization_with_provenance():
             "value": parsed["value"],
             "source_document_id": did,
             "run_id": run.run_id,
-        }, conflict_columns=["company_id", "insider_name", "transaction_date", "transaction_code", "shares"],
+        }, conflict_columns=["accession", "line_no"],
         update_columns=["insider_title", "transaction_type", "price", "value", "source_document_id", "run_id"])
 
         conn.commit()

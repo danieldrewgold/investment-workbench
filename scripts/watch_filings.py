@@ -56,23 +56,26 @@ HIDDEN_FROM_SITE = {"GIII"}
 EXPORT_PORT = 8799
 PUBLISH_MIN_GAP_H = 1.0     # batch bursts of filings into one push
 SEEN_KEEP = 200
+TRANSCRIPT_CALLS_PER_NIGHT = 15   # AV free tier: 25 per rolling 24h, shared with daytime financials refreshes
 QUIET_FORMS = {"4", "4/A", "144", "144/A", "3", "5"}   # logged and refreshed, no desktop alert
 
 # 8-K item -> free steps it changes. Items not listed still refresh the press panel.
 ITEM_STEPS = {
     "2.02": ["consensus", "market_overlay", "press_releases", "quarterly_financials"],   # earnings
     "2.05": ["workforce_signal", "press_releases"],                                        # restructuring
-    "1.01": ["press_releases"], "2.01": ["press_releases", "financials"],
+    "1.01": ["press_releases", "dilution"], "2.01": ["press_releases", "financials"],
+    "3.02": ["dilution"],                                                                  # unregistered equity sale
     "5.02": ["press_releases"], "7.01": ["press_releases"], "8.01": ["press_releases"],
-    "2.03": ["bond_health"], "2.04": ["bond_health"],
+    "2.03": ["bond_health", "dilution"], "2.04": ["bond_health"],
 }
 FORM_STEPS = {
-    "10-Q": ["financials", "quarterly_financials", "bond_health"],
-    "10-K": ["financials", "quarterly_financials", "bond_health", "peer_comps"],
+    "10-Q": ["financials", "quarterly_financials", "bond_health", "dilution"],
+    "10-K": ["financials", "quarterly_financials", "bond_health", "peer_comps", "dilution"],
     "20-F": ["financials", "quarterly_financials"],
     "40-F": ["financials", "quarterly_financials"],
     "6-K": ["press_releases", "quarterly_financials"],
-    "4": ["filing_form4"],
+    "4": ["filing_form4", "dilution"],
+    "S-3": ["dilution"], "S-3ASR": ["dilution"], "424B5": ["dilution"], "424B3": ["dilution"],
     "SC 13D": ["filing_13d", "ownership_holders"], "SCHEDULE 13D": ["filing_13d", "ownership_holders"],
     "SC 13G": ["ownership_holders"], "SCHEDULE 13G": ["ownership_holders"],
 }
@@ -456,6 +459,21 @@ def run_pass(*, do_publish: bool, dry_run: bool, nightly: bool = False, no_push:
         _log(f"nightly light refresh: {len(tickers)} names")
         for t in tickers:
             refresh_data.refresh(t, COMPANY_REGISTRY, refresh_data.LIGHT_STEPS)
+        try:                                                # transcripts after the ~1h refresh: AV's 25/day is a rolling 24h, so
+                                                            # last night's batch has aged out by now
+            from research import av_transcripts
+            tr = av_transcripts.nightly(TRANSCRIPT_CALLS_PER_NIGHT, log=lambda m: _log(m))
+            if tr.get("tickers_updated"):
+                state["_dirty"] = True
+        except Exception as e:
+            _log(f"transcripts failed: {type(e).__name__}: {e}")
+        for script in ("refresh_valuation.py", "refresh_price_history.py"):   # yfinance only; charts, targets
+            try:
+                r = subprocess.run([sys.executable, script], capture_output=True, text=True, timeout=1200,
+                                   env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                _log(f"{script}: " + ("ok" if r.returncode == 0 else f"failed: {r.stderr.strip()[-200:]}"))
+            except Exception as e:
+                _log(f"{script} failed: {type(e).__name__}: {e}")
         state["_light_refresh"] = _now()
         state["_dirty"] = True
         _save_json(STATE, state)
