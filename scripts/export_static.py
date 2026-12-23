@@ -26,7 +26,9 @@ import httpx
 
 BASE = "http://127.0.0.1:8765"
 REPO_URL = "https://github.com/danieldrewgold/investment-workbench"
-SEEDS = ["/", "/fn", "/macro", "/research", "/compare"]
+SEEDS = ["/", "/fn", "/macro", "/research", "/compare", "/calls"]
+# Licensed text (full call transcripts) the dashboard shows locally; never exported.
+LOCAL_ONLY = re.compile(r"<!--local-only-->.*?<!--/local-only-->", re.S)
 
 SKIP = [
     re.compile(r"^/research/[^/?]+$"),     # full inbox emails (paid content, personal tokens)
@@ -127,7 +129,7 @@ class Exporter:
         if "text/html" not in r.headers.get("content-type", ""):
             self.write(path, r.content)
             return []
-        text = r.text
+        text = LOCAL_ONLY.sub("", r.text)
         m = re.match(r"^/fn/([^/?]+)\?ticker=", url)
         if m:
             # single-ticker drill-down: drop the all-tickers gallery it repeats from /fn/<key>

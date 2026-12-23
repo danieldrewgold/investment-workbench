@@ -16,6 +16,7 @@ suites = [
     ("Dilution (24)", "tests/test_dilution.py"),
     ("AV transcripts (10)", "tests/test_av_transcripts.py"),
     ("Site view (6)", "tests/test_site_view.py"),
+    ("Call notes (4)", "tests/test_call_notes.py"),
 ]
 
 total_pass = total_fail = 0

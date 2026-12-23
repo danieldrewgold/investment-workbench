@@ -2006,6 +2006,7 @@ def layout(title, body, active=""):
             '<a href="/compare" class="%s">Compare</a>' % ("on" if active == "compare" else ""),
             '<a href="/research" class="%s">Research</a>' % ("on" if active == "research" else ""),
             '<a href="/macro" class="%s">Macro</a>' % ("on" if active == "macro" else ""),
+            '<a href="/calls" class="%s">Earnings calls</a>' % ("on" if active == "calls" else ""),
             '<div class="h">Tickers (%d)</div>' % len(tickers),
             '<input class="btn" style="width:100%;margin-bottom:5px" placeholder="filter…" oninput="ffilter(this.value)">']
     # Group the ticker list by curated theme (finer than sector), in a fixed
@@ -2025,7 +2026,7 @@ def layout(title, body, active=""):
             cls = "tk on" if active == t else "tk"
             side.append('<a class="%s" data-t="%s" data-sec="%s" href="/co/%s">%s</a>'
                         % (cls, esc(t.lower()), slug, urllib.parse.quote(t), esc(t)))
-    js = JS_TMPL % (json.dumps(tickers), json.dumps([f[0] for f in FUNCTIONS]))
+    js = JS_TMPL % (json.dumps(tickers + call_library()), json.dumps([f[0] for f in FUNCTIONS]))
     return """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>%s · workbench</title>
 <style>%s</style></head><body>
@@ -3879,6 +3880,68 @@ def _render_transcript_quarter(q):
     return f'<div style="max-height:620px;overflow:auto;margin-top:6px;padding-right:6px">{body}</div>'
 
 
+def call_library():
+    """Companies with an earnings call on file and no research run."""
+    from research import call_notes
+    return call_notes.library(all_tickers())
+
+
+def _themes_html(themes, n):
+    return " · ".join(f'{esc(k)} <span class="dim">{c}</span>' for k, c in themes[:n]) or '<span class="dim">—</span>'
+
+
+def calls_page():
+    from research import call_notes
+    lib, nm, sec = call_library(), call_notes.names(), call_notes.sectors()
+    rows, total = "", 0
+    for t, cs in sorted(((t, call_notes.calls(t)) for t in lib), key=lambda x: x[1][0]["date"] if x[1] else "", reverse=True):
+        if not cs:
+            continue
+        c, total = cs[0], total + len(cs)
+        firms = len({a["firm"] for a in c["analysts"] if a["firm"]})
+        rows += (f'<tr data-q="{esc((t + " " + nm.get(t, "") + " " + sec.get(t, "")).lower())}">'
+                 f'<td><a href="/co/{urllib.parse.quote(t)}"><b>{esc(t)}</b> <span class="dim">{esc(nm.get(t, ""))}</span></a></td>'
+                 f'<td class="dim">{esc(sec.get(t) or "—")}</td>'
+                 f'<td style="white-space:nowrap" data-v="{esc(c["date"].replace("-", ""))}">{esc(_day(c["date"]))}</td>'
+                 f'<td class="num" data-v="{len(c["analysts"])}">{len(c["analysts"]) or "—"}</td>'
+                 f'<td class="num" data-v="{firms}">{firms or "—"}</td><td>{_themes_html(c["themes"], 3)}</td></tr>')
+    head = "".join(f'<th onclick="sortTable(calltbl,{i},this)">{h}</th>' for i, h in enumerate(
+        ("Company", "Group", "Latest call", "Analysts", "Firms", "Most mentioned")))
+    body = (f'<h1>Earnings calls</h1><p class="sub">{total} calls from {len(lib)} companies we have not run full research on: '
+            'who asked, from which firm, and what came up most. Counts are word matches, not a judgment.</p>'
+            '<input class="btn" style="width:260px;max-width:100%;margin-bottom:10px" placeholder="filter by company or group…" '
+            "oninput=\"var v=this.value.toLowerCase();[].forEach.call(calltbl.tBodies[0].rows,function(r){r.style.display=r.dataset.q.indexOf(v)>-1?'':'none'})\">"
+            f'<table id="calltbl"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>')
+    return layout("Earnings calls", body, "calls")
+
+
+def call_page(ticker):
+    """A company we only hold earnings calls for: facts from each call, no research run."""
+    from research import call_notes
+    name = call_notes.names().get(ticker, "")
+    full = {(d.get("year"), d.get("quarter")): d for d in call_notes.calls(ticker, raw=True)}
+    parts = ""
+    for c in call_notes.calls(ticker):
+        an = "".join(f'<tr><td>{esc(a["name"])}</td><td>{esc(a["firm"] or "—")}</td><td class="num">{a["turns"]}</td></tr>'
+                     for a in c["analysts"])
+        inner = f'<p style="margin:0 0 12px"><b>Most mentioned:</b> {_themes_html(c["themes"], 10)}</p>'
+        inner += ('<p style="margin:0 0 12px"><b>On the call:</b> '
+                  + ("; ".join(f'{esc(n)} <span class="dim">{esc(t)}</span>' for n, t in c["team"]) or "—") + "</p>")
+        inner += (f'<table><thead><tr><th>Analyst</th><th>Firm</th><th class="num">Times spoke</th></tr></thead><tbody>{an}</tbody></table>'
+                  if an else '<p class="muted">Analysts are not labelled on this call.</p>')
+        d = full.get((c["year"], c["quarter"]))
+        if d:
+            a, b = call_notes.LOCAL_ONLY
+            inner += (f'{a}<details style="margin-top:12px"><summary>Full transcript <span class="dim">· local only</span></summary>'
+                      f'{_render_transcript_quarter(d)}</details>{b}')
+        parts += panel(f'Q{c["quarter"]} {c["year"]} call · {_day(c["date"])}', inner, full=True)
+    body = (f'<h1>{esc(ticker)} <span class="muted" style="font-size:16px;font-weight:400">{esc(name)}</span></h1>'
+            '<p class="sub"><a href="/calls">Earnings calls</a> · no research run on this company yet. '
+            'Names and firms come from an automated transcript, so spellings can be off.</p>'
+            f'<div class="grid">{parts}</div>')
+    return layout(ticker + " call", body, "calls")
+
+
 def view_transcripts(ticker):
     d, stamp = load_result(ticker)
     steps = cache_steps(ticker)
@@ -4317,11 +4380,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(view_research_item(path[len("/research/"):]))
             if path == "/research":
                 return self._send(research_page())
+            if path == "/calls":
+                return self._send(calls_page())
             if path == "/macro":
                 return self._send(macro_page())
             if path.startswith("/co/") or path.startswith("/t/"):
                 rest = path.split("/", 2)[2]
                 tk, _sep, tab = rest.partition("/")
+                if tk not in list_results() and tk in call_library():
+                    return self._send(call_page(tk))
                 if tab == "search":
                     return self._send(view_search(tk, (q.get("q") or [""])[0],
                                                   (q.get("mode") or ["search"])[0]))

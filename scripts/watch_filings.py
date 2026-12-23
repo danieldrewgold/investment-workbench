@@ -250,7 +250,8 @@ def refresh_steps(by_ticker: dict[str, list[str]]) -> dict[str, list[str]]:
 
 def _hidden_paths(t: str) -> list[str]:
     pats = [f"data/results/{t}_*", f"data/dag_cache/{t}", f"data/reports/{t}_*",
-            f"data/exports/{t}_*", f"data/dag_traces/{t}_*"]
+            f"data/exports/{t}_*", f"data/dag_traces/{t}_*",
+            f"data/transcripts_av/{t}"]
     return [p for pat in pats for p in glob.glob(pat)]
 
 
@@ -334,7 +335,8 @@ def _leaks(out: str) -> list[str]:
     can't be scanned. Office files are read member by member. Fails closed."""
     import urllib.parse
     import zipfile
-    needles = {t.lower() for t in HIDDEN_FROM_SITE} | {urllib.parse.quote(t).lower() for t in HIDDEN_FROM_SITE}
+    # "local-only": licensed transcript text the exporter should have stripped
+    needles = {"<!--local-only", "<!--/local-only"} | {t.lower() for t in HIDDEN_FROM_SITE} | {urllib.parse.quote(t).lower() for t in HIDDEN_FROM_SITE}
     hit = lambda s: any(n in s.lower() for n in needles)   # noqa: E731
     hits = []
     for dirpath, dirnames, files in os.walk(out):
@@ -397,7 +399,7 @@ def publish(state: dict, *, push: bool = True) -> bool:
         raise RuntimeError(f"export shrank to {pages} pages from {prev}; not pushing")
     leaks = _leaks(BUILD)
     if leaks:
-        raise RuntimeError(f"hidden ticker found in {len(leaks)} files (e.g. {leaks[0]}); not pushing")
+        raise RuntimeError(f"hidden ticker or local-only text found in {len(leaks)} files (e.g. {leaks[0]}); not pushing")
     if not push:
         _log(f"exported {pages} pages to {BUILD} (not pushed)")
         return True
@@ -467,6 +469,11 @@ def run_pass(*, do_publish: bool, dry_run: bool, nightly: bool = False, no_push:
                 state["_dirty"] = True
         except Exception as e:
             _log(f"transcripts failed: {type(e).__name__}: {e}")
+        try:
+            from research import call_notes
+            call_notes.refresh_names(call_notes.library([]))
+        except Exception as e:
+            _log(f"call names failed: {type(e).__name__}: {e}")
         for script in ("refresh_valuation.py", "refresh_price_history.py"):   # yfinance only; charts, targets
             try:
                 r = subprocess.run([sys.executable, script], capture_output=True, text=True, timeout=1200,
