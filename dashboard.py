@@ -1653,7 +1653,8 @@ function qatoggle(m){var q=document.getElementById('q-tbl'),a=document.getElemen
 
 def tape_html():
     q = _safe_load(os.path.join(DATA, "quotes.json")) or {}
-    quotes = q.get("quotes") or {}
+    have = list_results()                            # a quote alone (say, a name hidden from the site) earns no link
+    quotes = {t: v for t, v in (q.get("quotes") or {}).items() if t in have}
     if not quotes:
         return ""
     items = ""
@@ -4226,10 +4227,7 @@ def _market_open():
 
 
 def _live_tickers():
-    ts = set(list_results().keys())
-    q = _safe_load(os.path.join(DATA, "quotes.json")) or {}
-    ts |= set((q.get("quotes") or {}).keys())
-    return sorted(t for t in ts if t and str(t).isascii())
+    return sorted(t for t in list_results() if t and str(t).isascii())
 
 
 def _yf_sym(t):

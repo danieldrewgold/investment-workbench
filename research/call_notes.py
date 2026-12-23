@@ -142,14 +142,18 @@ def calls(ticker: str, *, raw: bool = False) -> list[dict]:
     return sorted(out, key=lambda c: str(c.get("date") or ""), reverse=True)
 
 
+_HAVE: dict = {}
+
+
 def library(researched) -> list[str]:
     """Tickers with a call on file and no research run (their call goes on the research page instead)."""
-    if not STORE.is_dir():
-        return []
-    have = {p.name for p in STORE.iterdir() if p.is_dir() and any(p.glob("*.json"))}
-    if "GOOGL" in have:
-        have.discard("GOOG")                    # one call, two share classes
-    return sorted(have - set(researched))
+    import time
+    if not _HAVE or time.time() - _HAVE["at"] > 60:     # every page asks; the folder changes nightly
+        have = {p.parent.name for p in STORE.glob("*/*.json")}
+        if "GOOGL" in have:
+            have.discard("GOOG")                        # one call, two share classes
+        _HAVE.update(at=time.time(), have=have)
+    return sorted(_HAVE["have"] - set(researched))
 
 
 def sectors() -> dict[str, str]:
