@@ -1,0 +1,685 @@
+<!doctype html><html><head><script>var __R="../../../";</script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>MSFT · workbench</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1014;--surf:#14181e;--surf2:#1b212a;--bd:#262d37;--bd2:#36404d;
+--tx:#e8ebf1;--mut:#929aa6;--dim:#646c78;--ac:#5b9bff;--gd:#41d18f;--rd:#f2616b;
+--am:#f3b14e;--pu:#b08bff;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
+.mono,code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.top{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:14px;
+background:var(--surf);border-bottom:1px solid var(--bd);padding:9px 16px}
+.top .bd{font-weight:600;font-size:14px;white-space:nowrap}
+.top .bd span{color:var(--dim);font-weight:400}
+#omni{flex:1;max-width:520px;background:var(--bg);border:1px solid var(--bd2);color:var(--tx);
+border-radius:8px;padding:8px 12px;font-size:13px}
+#omni:focus{outline:none;border-color:var(--ac)}
+.top .lnk{color:var(--mut);font-size:12px;white-space:nowrap}
+.top .lnk:hover{color:var(--tx);text-decoration:none}
+.kbd{border:1px solid var(--bd2);border-radius:4px;padding:0 5px;color:var(--dim);font-size:11px}
+.wrap{display:flex;align-items:flex-start}
+.side{width:188px;flex:0 0 188px;border-right:1px solid var(--bd);padding:12px 8px;
+position:sticky;top:49px;height:calc(100vh - 49px);overflow:auto}
+.side .h{color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:.6px;margin:12px 8px 4px}
+.side a{display:block;padding:5px 9px;border-radius:6px;color:var(--tx);font-size:12.5px}
+.side a:hover{background:var(--surf2);text-decoration:none}.side a.on{background:var(--surf2);color:var(--ac)}
+.side .tk{font-family:ui-monospace,monospace}
+.side .gh{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin:11px 8px 3px;padding-top:7px;border-top:1px solid var(--bd)}
+.side .gh .ghn{color:var(--dim);font-size:10px}
+.main{flex:1;min-width:0;padding:18px 22px 70px}
+h1{font-size:19px;font-weight:600;margin:0 0 2px}h2{font-size:14px;font-weight:600;margin:0}
+.sub{color:var(--mut);font-size:12px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.col1{grid-column:1/-1}
+.panel{background:var(--surf);border:1px solid var(--bd);border-radius:9px;overflow:hidden}
+.panel>.ph{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid var(--bd)}
+.panel>.ph .src{margin-left:auto;font-size:11px}.panel>.ph .src a{color:var(--pu)}
+.panel>.pb{padding:11px 13px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:9px}
+.stat .b{background:var(--surf2);border-radius:7px;padding:8px 10px}
+.stat .b .l{color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+.stat .b .v{font-size:18px;font-weight:600;margin-top:3px;font-family:ui-monospace,monospace}
+.stat .b .s{color:var(--dim);font-size:11px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;white-space:nowrap}
+th:hover{color:var(--tx)}tbody tr:hover{background:var(--surf)}
+td.k{color:var(--mut);white-space:nowrap;width:1%;padding-right:16px}
+td.num,.num{font-family:ui-monospace,monospace;text-align:right}
+.up{color:var(--gd)}.dn{color:var(--rd)}.warnc{color:var(--am)}
+.muted{color:var(--mut)}.dim{color:var(--dim)}
+.pill{display:inline-block;padding:2px 9px;border-radius:5px;font-size:11.5px;font-weight:500;background:var(--surf2);border:1px solid var(--bd)}
+.pill.g{color:var(--gd);border-color:#1e5b41}.pill.r{color:var(--rd);border-color:#5b2126}.pill.a{color:var(--am)}
+.chip{display:inline-block;background:var(--surf2);border:1px solid var(--bd);border-radius:5px;padding:1px 7px;margin:0 5px 5px 0;font-size:11.5px;color:var(--mut)}
+.chip b{color:var(--tx);font-weight:500}.chip.up b{color:var(--gd)}.chip.dn b{color:var(--rd)}.chip.ok b{color:var(--gd)}
+.tag{display:inline-block;background:var(--surf2);border:1px solid var(--bd);color:var(--mut);border-radius:5px;padding:1px 7px;margin:0 4px 4px 0;font-size:11px}
+pre.prose{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:13px;color:var(--tx);margin:4px 0;max-height:420px;overflow:auto}
+.tsec{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ac);font-weight:600;margin:16px 0 9px;padding-bottom:4px;border-bottom:1px solid var(--bd)}
+.tturn{margin:0 0 12px}
+.tspk{font-weight:600;color:var(--tx);font-size:12.5px}
+.tttl{color:var(--dim);font-size:12px}
+.ttext{color:var(--mut);margin-top:3px;white-space:pre-wrap;line-height:1.6}
+.pchart{margin-bottom:12px}
+.pchdr{display:flex;align-items:baseline;gap:9px;margin-bottom:7px;min-height:24px}
+.pcprice{font-size:21px;font-weight:600;font-family:ui-monospace,monospace}
+.pcchg{font-size:13px;font-weight:600}.pcchg.up{color:var(--gd)}.pcchg.dn{color:var(--rd)}
+.pcdate{color:var(--dim);font-size:12px}
+.pcbtns{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.pcb{background:var(--surf2);border:1px solid var(--bd);color:var(--mut);border-radius:6px;padding:3px 11px;font-size:11.5px;cursor:pointer}
+.pcb:hover{color:var(--tx)}.pcb.on{background:var(--ac);border-color:var(--ac);color:#0d1014;font-weight:600}
+.pcwrap{position:relative}
+.pcsvg{width:100%;height:auto;display:block;cursor:crosshair;touch-action:none}
+.pctip{position:absolute;top:4px;background:var(--surf2);border:1px solid var(--bd2);border-radius:6px;padding:4px 9px;font-size:12px;color:var(--tx);pointer-events:none;display:none;white-space:nowrap;z-index:5;font-family:ui-monospace,monospace}
+.pctip .pctd{color:var(--dim);font-size:11px}
+.livedot{color:var(--gd);font-size:8px;vertical-align:1px;animation:livep 2s ease-in-out infinite}
+@keyframes livep{0%,100%{opacity:.3}50%{opacity:1}}
+pre.j{background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:11px;overflow:auto;max-height:440px;white-space:pre-wrap;word-break:break-word;font-size:11.5px}
+.subcard{background:var(--surf2);border:1px solid var(--bd);border-radius:7px;padding:8px 10px;margin:7px 0}
+ul.lst{margin:5px 0;padding-left:17px}ul.lst li{margin:2px 0}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.btn{background:var(--surf);border:1px solid var(--bd2);color:var(--tx);border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer}
+.btn:hover{background:var(--surf2);text-decoration:none}.btn.on{border-color:var(--ac);color:var(--ac)}
+details>summary{cursor:pointer;color:var(--mut);font-size:12px;padding:4px 0;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px}
+.gcard{background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:10px 11px}
+.gcard .t{font-weight:600;font-family:ui-monospace,monospace}
+.empty{color:var(--dim);font-style:italic}
+.cov{height:6px;background:var(--surf2);border-radius:4px;overflow:hidden}.cov>i{display:block;height:100%;background:var(--ac)}
+.emx td.k{font-weight:500;color:var(--tx)}
+.ec{cursor:pointer}.ec:hover{background:var(--surf2);color:var(--ac)}
+.edet{margin-top:11px;background:var(--surf2);border:1px solid var(--bd);border-radius:8px;padding:10px 13px;font-size:12.5px;color:var(--mut);min-height:42px}
+.edet .eh{font-weight:600;color:var(--tx);margin-bottom:5px}
+.erow{display:flex;justify-content:space-between;gap:14px;padding:2px 0}.erow span:first-child{color:var(--mut)}
+.tkbox{background:var(--surf2);border:1px solid var(--bd2);border-radius:8px;padding:11px 13px;margin-bottom:12px;font-size:13px}
+.tklbl{display:inline-block;background:var(--ac);color:#06101f;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;padding:1px 7px;border-radius:5px;margin-right:6px}
+.hbox{margin:2px 0 4px}
+.hb{display:flex;align-items:center;gap:8px;padding:2px 0}
+.hbl{width:165px;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar{flex:1;background:var(--surf2);border-radius:3px;height:13px}
+.hbar>i{display:block;height:13px;border-radius:3px}
+.hbv{width:84px;text-align:right;font-family:ui-monospace,monospace;font-size:12px}
+.pctbar{display:flex;align-items:center;gap:7px}
+.pctbar .pt{width:84px;height:10px;background:var(--surf2);border-radius:3px;overflow:hidden;flex:0 0 auto}
+.pctbar .pt>i{display:block;height:10px}
+.pctbar b{font-family:ui-monospace,monospace;font-size:11.5px;font-weight:500}
+.tape{overflow:hidden;white-space:nowrap;background:var(--surf);border-bottom:1px solid var(--bd)}
+.tape .scroll{display:inline-block;animation:tape 90s linear infinite}
+.tape:hover .scroll{animation-play-state:paused}
+.tape .tk-i{display:inline-block;padding:6px 14px;font-size:12px;color:var(--tx);border-right:1px solid var(--bd)}
+.tape .tk-i:hover{background:var(--surf2);text-decoration:none}
+@keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.nf{margin-top:4px}
+.nf-i{display:flex;gap:9px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.nf-i:hover{background:var(--surf)}
+.nf-d{color:var(--dim);font-size:11px;font-family:ui-monospace,monospace;width:38px;flex:0 0 auto}
+.nf-h{flex:1;line-height:1.45}
+.nf-yr{position:sticky;top:49px;background:var(--surf);z-index:2;color:var(--ac);font-size:12px;font-weight:600;font-family:ui-monospace,monospace;letter-spacing:.5px;padding:7px 0 4px;margin-top:6px;border-bottom:1px solid var(--bd2)}
+.nf-f{font-size:11px;padding:3px 9px}.nf-f.on{border-color:var(--ac);color:var(--ac)}
+.ctabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin:0 0 16px;flex-wrap:wrap}
+.ct{padding:7px 14px;font-size:13px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
+.ct:hover{color:var(--tx);text-decoration:none}.ct.on{color:var(--ac);border-bottom-color:var(--ac)}
+@media (max-width:760px){
+.side{display:none}.main{padding:14px 12px 60px;overflow-x:auto}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.top{gap:9px;padding:8px 10px}#omni{min-width:0}.top .lnk .kbd,.top .lnk:last-child{display:none}
+.grid{grid-template-columns:minmax(0,1fr)!important}.ctabs{overflow-x:auto;white-space:nowrap}
+}
+</style></head><body><div style="position:sticky;top:0;z-index:999;background:#3b2f0b;color:#f5d27a;font:12px/1.5 system-ui,sans-serif;padding:6px 14px;border-bottom:1px solid #6b5416">Static snapshot of the Investment Workbench, taken 2026-12-26. Prices are frozen and search / Ask AI are off; everything else is the real output. <a style="color:#f5d27a;text-decoration:underline" href="https://github.com/danieldrewgold/investment-workbench">Source on GitHub</a></div>
+<div class="top"><div class="bd">Workbench<span> / terminal</span></div>
+<input id="omni" placeholder="search ticker or function…  ( / )" onkeydown="omkey(event)" autocomplete="off">
+<a class="lnk" href="../../../index.html">home</a><a class="lnk" href="../../../fn/index.html">functions</a>
+<span class="lnk"><span class="kbd">/</span> search</span></div>
+<div class="tape"><div class="scroll"><a class="tk-i" data-t="AAOI" href="../../AAOI/index.html"><b>AAOI</b> <span class="mono tkpx">32.19</span> <span class="tkch dn">-0.46%</span></a><a class="tk-i" data-t="AAPL" href="../../AAPL/index.html"><b>AAPL</b> <span class="mono tkpx">345.67</span> <span class="tkch up">+0.95%</span></a><a class="tk-i" data-t="APP" href="../../APP/index.html"><b>APP</b> <span class="mono tkpx">505.65</span> <span class="tkch up">+1.84%</span></a><a class="tk-i" data-t="AXON" href="../../AXON/index.html"><b>AXON</b> <span class="mono tkpx">440.53</span> <span class="tkch up">+3.92%</span></a><a class="tk-i" data-t="AXTI" href="../../AXTI/index.html"><b>AXTI</b> <span class="mono tkpx">35.21</span> <span class="tkch dn">-3.80%</span></a><a class="tk-i" data-t="BAND" href="../../BAND/index.html"><b>BAND</b> <span class="mono tkpx">42.56</span> <span class="tkch dn">-1.60%</span></a><a class="tk-i" data-t="BRK.B" href="../../BRK.B/index.html"><b>BRK.B</b> <span class="mono tkpx">587.84</span> <span class="tkch up">+0.41%</span></a><a class="tk-i" data-t="CELH" href="../../CELH/index.html"><b>CELH</b> <span class="mono tkpx">34.38</span> <span class="tkch dn">-2.33%</span></a><a class="tk-i" data-t="CMG" href="../../CMG/index.html"><b>CMG</b> <span class="mono tkpx">37.17</span> <span class="tkch up">+0.35%</span></a><a class="tk-i" data-t="COST" href="../../COST/index.html"><b>COST</b> <span class="mono tkpx">1051.81</span> <span class="tkch up">+0.50%</span></a><a class="tk-i" data-t="DIS" href="../../DIS/index.html"><b>DIS</b> <span class="mono tkpx">136.27</span> <span class="tkch up">+0.99%</span></a><a class="tk-i" data-t="DKS" href="../../DKS/index.html"><b>DKS</b> <span class="mono tkpx">127.23</span> <span class="tkch up">+0.11%</span></a><a class="tk-i" data-t="DPZ" href="../../DPZ/index.html"><b>DPZ</b> <span class="mono tkpx">378.61</span> <span class="tkch up">+1.74%</span></a><a class="tk-i" data-t="EAT" href="../../EAT/index.html"><b>EAT</b> <span class="mono tkpx">219.72</span> <span class="tkch up">+1.91%</span></a><a class="tk-i" data-t="ELF" href="../../ELF/index.html"><b>ELF</b> <span class="mono tkpx">96.14</span> <span class="tkch dn">-1.15%</span></a><a class="tk-i" data-t="FMX" href="../../FMX/index.html"><b>FMX</b> <span class="mono tkpx">121.66</span> <span class="tkch up">+0.21%</span></a><a class="tk-i" data-t="FOXA" href="../../FOXA/index.html"><b>FOXA</b> <span class="mono tkpx">74.13</span> <span class="tkch up">+1.85%</span></a><a class="tk-i" data-t="GLW" href="../../GLW/index.html"><b>GLW</b> <span class="mono tkpx">107.11</span> <span class="tkch dn">-1.82%</span></a><a class="tk-i" data-t="INTC" href="../../INTC/index.html"><b>INTC</b> <span class="mono tkpx">57.07</span> <span class="tkch dn">-1.60%</span></a><a class="tk-i" data-t="JBFCY" href="../../JBFCY/index.html"><b>JBFCY</b> <span class="mono tkpx">8.99</span> <span class="tkch dn">-0.22%</span></a><a class="tk-i" data-t="JPM" href="../../JPM/index.html"><b>JPM</b> <span class="mono tkpx">311.50</span> <span class="tkch up">+0.81%</span></a><a class="tk-i" data-t="KRUS" href="../../KRUS/index.html"><b>KRUS</b> <span class="mono tkpx">20.54</span> <span class="tkch up">+0.24%</span></a><a class="tk-i" data-t="LYV" href="../../LYV/index.html"><b>LYV</b> <span class="mono tkpx">197.50</span> <span class="tkch up">+0.82%</span></a><a class="tk-i" data-t="MNST" href="../../MNST/index.html"><b>MNST</b> <span class="mono tkpx">44.52</span> <span class="tkch up">+0.27%</span></a><a class="tk-i" data-t="MSFT" href="../index.html"><b>MSFT</b> <span class="mono tkpx">466.63</span> <span class="tkch up">+1.40%</span></a><a class="tk-i" data-t="MSTR" href="../../MSTR/index.html"><b>MSTR</b> <span class="mono tkpx">65.90</span> <span class="tkch up">+7.31%</span></a><a class="tk-i" data-t="MU" href="../../MU/index.html"><b>MU</b> <span class="mono tkpx">760.19</span> <span class="tkch dn">-1.41%</span></a><a class="tk-i" data-t="NOW" href="../../NOW/index.html"><b>NOW</b> <span class="mono tkpx">80.26</span> <span class="tkch up">+2.79%</span></a><a class="tk-i" data-t="NVDA" href="../../NVDA/index.html"><b>NVDA</b> <span class="mono tkpx">141.83</span> <span class="tkch up">+0.72%</span></a><a class="tk-i" data-t="PLTR" href="../../PLTR/index.html"><b>PLTR</b> <span class="mono tkpx">208.16</span> <span class="tkch up">+0.16%</span></a><a class="tk-i" data-t="PRMB" href="../../PRMB/index.html"><b>PRMB</b> <span class="mono tkpx">21.69</span> <span class="tkch up">+0.28%</span></a><a class="tk-i" data-t="RDDT" href="../../RDDT/index.html"><b>RDDT</b> <span class="mono tkpx">115.27</span> <span class="tkch dn">-0.16%</span></a><a class="tk-i" data-t="RIVN" href="../../RIVN/index.html"><b>RIVN</b> <span class="mono tkpx">13.15</span> <span class="tkch up">+0.54%</span></a><a class="tk-i" data-t="RKLB" href="../../RKLB/index.html"><b>RKLB</b> <span class="mono tkpx">56.44</span> <span class="tkch dn">-1.66%</span></a><a class="tk-i" data-t="SBH" href="../../SBH/index.html"><b>SBH</b> <span class="mono tkpx">17.11</span> <span class="tkch up">+0.88%</span></a><a class="tk-i" data-t="SBUX" href="../../SBUX/index.html"><b>SBUX</b> <span class="mono tkpx">106.66</span> <span class="tkch up">+1.20%</span></a><a class="tk-i" data-t="SHOP" href="../../SHOP/index.html"><b>SHOP</b> <span class="mono tkpx">179.99</span> <span class="tkch up">+0.85%</span></a><a class="tk-i" data-t="SMCI" href="../../SMCI/index.html"><b>SMCI</b> <span class="mono tkpx">27.68</span> <span class="tkch up">+1.02%</span></a><a class="tk-i" data-t="SONY" href="../../SONY/index.html"><b>SONY</b> <span class="mono tkpx">26.56</span> <span class="tkch up">+0.68%</span></a><a class="tk-i" data-t="SPOT" href="../../SPOT/index.html"><b>SPOT</b> <span class="mono tkpx">621.60</span> <span class="tkch up">+1.45%</span></a><a class="tk-i" data-t="SRAD" href="../../SRAD/index.html"><b>SRAD</b> <span class="mono tkpx">13.67</span> <span class="tkch up">+2.24%</span></a><a class="tk-i" data-t="STX" href="../../STX/index.html"><b>STX</b> <span class="mono tkpx">601.03</span> <span class="tkch dn">-0.84%</span></a><a class="tk-i" data-t="TMDX" href="../../TMDX/index.html"><b>TMDX</b> <span class="mono tkpx">98.80</span> <span class="tkch up">+0.16%</span></a><a class="tk-i" data-t="TTWO" href="../../TTWO/index.html"><b>TTWO</b> <span class="mono tkpx">211.25</span> <span class="tkch dn">-0.02%</span></a><a class="tk-i" data-t="TXRH" href="../../TXRH/index.html"><b>TXRH</b> <span class="mono tkpx">177.99</span> <span class="tkch up">+0.60%</span></a><a class="tk-i" data-t="UBER" href="../../UBER/index.html"><b>UBER</b> <span class="mono tkpx">61.67</span> <span class="tkch up">+0.74%</span></a><a class="tk-i" data-t="VRSK" href="../../VRSK/index.html"><b>VRSK</b> <span class="mono tkpx">215.45</span> <span class="tkch up">+1.40%</span></a><a class="tk-i" data-t="WDC" href="../../WDC/index.html"><b>WDC</b> <span class="mono tkpx">359.77</span> <span class="tkch dn">-0.79%</span></a><a class="tk-i" data-t="WING" href="../../WING/index.html"><b>WING</b> <span class="mono tkpx">163.83</span> <span class="tkch up">+1.47%</span></a><a class="tk-i" data-t="WMG" href="../../WMG/index.html"><b>WMG</b> <span class="mono tkpx">34.46</span> <span class="tkch up">+1.56%</span></a><a class="tk-i" data-t="AAOI" href="../../AAOI/index.html"><b>AAOI</b> <span class="mono tkpx">32.19</span> <span class="tkch dn">-0.46%</span></a><a class="tk-i" data-t="AAPL" href="../../AAPL/index.html"><b>AAPL</b> <span class="mono tkpx">345.67</span> <span class="tkch up">+0.95%</span></a><a class="tk-i" data-t="APP" href="../../APP/index.html"><b>APP</b> <span class="mono tkpx">505.65</span> <span class="tkch up">+1.84%</span></a><a class="tk-i" data-t="AXON" href="../../AXON/index.html"><b>AXON</b> <span class="mono tkpx">440.53</span> <span class="tkch up">+3.92%</span></a><a class="tk-i" data-t="AXTI" href="../../AXTI/index.html"><b>AXTI</b> <span class="mono tkpx">35.21</span> <span class="tkch dn">-3.80%</span></a><a class="tk-i" data-t="BAND" href="../../BAND/index.html"><b>BAND</b> <span class="mono tkpx">42.56</span> <span class="tkch dn">-1.60%</span></a><a class="tk-i" data-t="BRK.B" href="../../BRK.B/index.html"><b>BRK.B</b> <span class="mono tkpx">587.84</span> <span class="tkch up">+0.41%</span></a><a class="tk-i" data-t="CELH" href="../../CELH/index.html"><b>CELH</b> <span class="mono tkpx">34.38</span> <span class="tkch dn">-2.33%</span></a><a class="tk-i" data-t="CMG" href="../../CMG/index.html"><b>CMG</b> <span class="mono tkpx">37.17</span> <span class="tkch up">+0.35%</span></a><a class="tk-i" data-t="COST" href="../../COST/index.html"><b>COST</b> <span class="mono tkpx">1051.81</span> <span class="tkch up">+0.50%</span></a><a class="tk-i" data-t="DIS" href="../../DIS/index.html"><b>DIS</b> <span class="mono tkpx">136.27</span> <span class="tkch up">+0.99%</span></a><a class="tk-i" data-t="DKS" href="../../DKS/index.html"><b>DKS</b> <span class="mono tkpx">127.23</span> <span class="tkch up">+0.11%</span></a><a class="tk-i" data-t="DPZ" href="../../DPZ/index.html"><b>DPZ</b> <span class="mono tkpx">378.61</span> <span class="tkch up">+1.74%</span></a><a class="tk-i" data-t="EAT" href="../../EAT/index.html"><b>EAT</b> <span class="mono tkpx">219.72</span> <span class="tkch up">+1.91%</span></a><a class="tk-i" data-t="ELF" href="../../ELF/index.html"><b>ELF</b> <span class="mono tkpx">96.14</span> <span class="tkch dn">-1.15%</span></a><a class="tk-i" data-t="FMX" href="../../FMX/index.html"><b>FMX</b> <span class="mono tkpx">121.66</span> <span class="tkch up">+0.21%</span></a><a class="tk-i" data-t="FOXA" href="../../FOXA/index.html"><b>FOXA</b> <span class="mono tkpx">74.13</span> <span class="tkch up">+1.85%</span></a><a class="tk-i" data-t="GLW" href="../../GLW/index.html"><b>GLW</b> <span class="mono tkpx">107.11</span> <span class="tkch dn">-1.82%</span></a><a class="tk-i" data-t="INTC" href="../../INTC/index.html"><b>INTC</b> <span class="mono tkpx">57.07</span> <span class="tkch dn">-1.60%</span></a><a class="tk-i" data-t="JBFCY" href="../../JBFCY/index.html"><b>JBFCY</b> <span class="mono tkpx">8.99</span> <span class="tkch dn">-0.22%</span></a><a class="tk-i" data-t="JPM" href="../../JPM/index.html"><b>JPM</b> <span class="mono tkpx">311.50</span> <span class="tkch up">+0.81%</span></a><a class="tk-i" data-t="KRUS" href="../../KRUS/index.html"><b>KRUS</b> <span class="mono tkpx">20.54</span> <span class="tkch up">+0.24%</span></a><a class="tk-i" data-t="LYV" href="../../LYV/index.html"><b>LYV</b> <span class="mono tkpx">197.50</span> <span class="tkch up">+0.82%</span></a><a class="tk-i" data-t="MNST" href="../../MNST/index.html"><b>MNST</b> <span class="mono tkpx">44.52</span> <span class="tkch up">+0.27%</span></a><a class="tk-i" data-t="MSFT" href="../index.html"><b>MSFT</b> <span class="mono tkpx">466.63</span> <span class="tkch up">+1.40%</span></a><a class="tk-i" data-t="MSTR" href="../../MSTR/index.html"><b>MSTR</b> <span class="mono tkpx">65.90</span> <span class="tkch up">+7.31%</span></a><a class="tk-i" data-t="MU" href="../../MU/index.html"><b>MU</b> <span class="mono tkpx">760.19</span> <span class="tkch dn">-1.41%</span></a><a class="tk-i" data-t="NOW" href="../../NOW/index.html"><b>NOW</b> <span class="mono tkpx">80.26</span> <span class="tkch up">+2.79%</span></a><a class="tk-i" data-t="NVDA" href="../../NVDA/index.html"><b>NVDA</b> <span class="mono tkpx">141.83</span> <span class="tkch up">+0.72%</span></a><a class="tk-i" data-t="PLTR" href="../../PLTR/index.html"><b>PLTR</b> <span class="mono tkpx">208.16</span> <span class="tkch up">+0.16%</span></a><a class="tk-i" data-t="PRMB" href="../../PRMB/index.html"><b>PRMB</b> <span class="mono tkpx">21.69</span> <span class="tkch up">+0.28%</span></a><a class="tk-i" data-t="RDDT" href="../../RDDT/index.html"><b>RDDT</b> <span class="mono tkpx">115.27</span> <span class="tkch dn">-0.16%</span></a><a class="tk-i" data-t="RIVN" href="../../RIVN/index.html"><b>RIVN</b> <span class="mono tkpx">13.15</span> <span class="tkch up">+0.54%</span></a><a class="tk-i" data-t="RKLB" href="../../RKLB/index.html"><b>RKLB</b> <span class="mono tkpx">56.44</span> <span class="tkch dn">-1.66%</span></a><a class="tk-i" data-t="SBH" href="../../SBH/index.html"><b>SBH</b> <span class="mono tkpx">17.11</span> <span class="tkch up">+0.88%</span></a><a class="tk-i" data-t="SBUX" href="../../SBUX/index.html"><b>SBUX</b> <span class="mono tkpx">106.66</span> <span class="tkch up">+1.20%</span></a><a class="tk-i" data-t="SHOP" href="../../SHOP/index.html"><b>SHOP</b> <span class="mono tkpx">179.99</span> <span class="tkch up">+0.85%</span></a><a class="tk-i" data-t="SMCI" href="../../SMCI/index.html"><b>SMCI</b> <span class="mono tkpx">27.68</span> <span class="tkch up">+1.02%</span></a><a class="tk-i" data-t="SONY" href="../../SONY/index.html"><b>SONY</b> <span class="mono tkpx">26.56</span> <span class="tkch up">+0.68%</span></a><a class="tk-i" data-t="SPOT" href="../../SPOT/index.html"><b>SPOT</b> <span class="mono tkpx">621.60</span> <span class="tkch up">+1.45%</span></a><a class="tk-i" data-t="SRAD" href="../../SRAD/index.html"><b>SRAD</b> <span class="mono tkpx">13.67</span> <span class="tkch up">+2.24%</span></a><a class="tk-i" data-t="STX" href="../../STX/index.html"><b>STX</b> <span class="mono tkpx">601.03</span> <span class="tkch dn">-0.84%</span></a><a class="tk-i" data-t="TMDX" href="../../TMDX/index.html"><b>TMDX</b> <span class="mono tkpx">98.80</span> <span class="tkch up">+0.16%</span></a><a class="tk-i" data-t="TTWO" href="../../TTWO/index.html"><b>TTWO</b> <span class="mono tkpx">211.25</span> <span class="tkch dn">-0.02%</span></a><a class="tk-i" data-t="TXRH" href="../../TXRH/index.html"><b>TXRH</b> <span class="mono tkpx">177.99</span> <span class="tkch up">+0.60%</span></a><a class="tk-i" data-t="UBER" href="../../UBER/index.html"><b>UBER</b> <span class="mono tkpx">61.67</span> <span class="tkch up">+0.74%</span></a><a class="tk-i" data-t="VRSK" href="../../VRSK/index.html"><b>VRSK</b> <span class="mono tkpx">215.45</span> <span class="tkch up">+1.40%</span></a><a class="tk-i" data-t="WDC" href="../../WDC/index.html"><b>WDC</b> <span class="mono tkpx">359.77</span> <span class="tkch dn">-0.79%</span></a><a class="tk-i" data-t="WING" href="../../WING/index.html"><b>WING</b> <span class="mono tkpx">163.83</span> <span class="tkch up">+1.47%</span></a><a class="tk-i" data-t="WMG" href="../../WMG/index.html"><b>WMG</b> <span class="mono tkpx">34.46</span> <span class="tkch up">+1.56%</span></a></div></div>
+<div class="wrap"><div class="side"><div class="h">Views</div><a href="../../../index.html" class="">Screener</a><a href="../../../fn/index.html" class="">Functions</a><a href="../../../compare/index.html" class="">Compare</a><a href="../../../research/index.html" class="">Research</a><a href="../../../macro/index.html" class="">Macro</a><a href="../../../calls/index.html" class="">Earnings calls</a><div class="h">Tickers (54)</div><input class="btn" style="width:100%;margin-bottom:5px" placeholder="filter…" oninput="ffilter(this.value)"><div class="gh" data-sec="hyperscalers">Hyperscalers <span class="ghn">1</span></div><a class="tk on" data-t="msft" data-sec="hyperscalers" href="../index.html">MSFT</a><div class="gh" data-sec="software">Software <span class="ghn">6</span></div><a class="tk" data-t="band" data-sec="software" href="../../BAND/index.html">BAND</a><a class="tk" data-t="mstr" data-sec="software" href="../../MSTR/index.html">MSTR</a><a class="tk" data-t="now" data-sec="software" href="../../NOW/index.html">NOW</a><a class="tk" data-t="pltr" data-sec="software" href="../../PLTR/index.html">PLTR</a><a class="tk" data-t="shop" data-sec="software" href="../../SHOP/index.html">SHOP</a><a class="tk" data-t="uber" data-sec="software" href="../../UBER/index.html">UBER</a><div class="gh" data-sec="ai-semis-hardware">AI semis &amp; hardware <span class="ghn">3</span></div><a class="tk" data-t="intc" data-sec="ai-semis-hardware" href="../../INTC/index.html">INTC</a><a class="tk" data-t="nvda" data-sec="ai-semis-hardware" href="../../NVDA/index.html">NVDA</a><a class="tk" data-t="smci" data-sec="ai-semis-hardware" href="../../SMCI/index.html">SMCI</a><div class="gh" data-sec="memory">Memory <span class="ghn">3</span></div><a class="tk" data-t="mu" data-sec="memory" href="../../MU/index.html">MU</a><a class="tk" data-t="stx" data-sec="memory" href="../../STX/index.html">STX</a><a class="tk" data-t="wdc" data-sec="memory" href="../../WDC/index.html">WDC</a><div class="gh" data-sec="photonics-optical">Photonics / optical <span class="ghn">3</span></div><a class="tk" data-t="aaoi" data-sec="photonics-optical" href="../../AAOI/index.html">AAOI</a><a class="tk" data-t="axti" data-sec="photonics-optical" href="../../AXTI/index.html">AXTI</a><a class="tk" data-t="glw" data-sec="photonics-optical" href="../../GLW/index.html">GLW</a><div class="gh" data-sec="consumer-hardware">Consumer hardware <span class="ghn">2</span></div><a class="tk" data-t="aapl" data-sec="consumer-hardware" href="../../AAPL/index.html">AAPL</a><a class="tk" data-t="sony" data-sec="consumer-hardware" href="../../SONY/index.html">SONY</a><div class="gh" data-sec="internet-social">Internet &amp; social <span class="ghn">2</span></div><a class="tk" data-t="rddt" data-sec="internet-social" href="../../RDDT/index.html">RDDT</a><a class="tk" data-t="spot" data-sec="internet-social" href="../../SPOT/index.html">SPOT</a><div class="gh" data-sec="adtech">Adtech <span class="ghn">1</span></div><a class="tk" data-t="app" data-sec="adtech" href="../../APP/index.html">APP</a><div class="gh" data-sec="gaming">Gaming <span class="ghn">2</span></div><a class="tk" data-t="ea" data-sec="gaming" href="../../EA/index.html">EA</a><a class="tk" data-t="ttwo" data-sec="gaming" href="../../TTWO/index.html">TTWO</a><div class="gh" data-sec="sports-betting">Sports &amp; betting <span class="ghn">1</span></div><a class="tk" data-t="srad" data-sec="sports-betting" href="../../SRAD/index.html">SRAD</a><div class="gh" data-sec="media-entertainment">Media &amp; entertainment <span class="ghn">6</span></div><a class="tk" data-t="dis" data-sec="media-entertainment" href="../../DIS/index.html">DIS</a><a class="tk" data-t="foxa" data-sec="media-entertainment" href="../../FOXA/index.html">FOXA</a><a class="tk" data-t="lyv" data-sec="media-entertainment" href="../../LYV/index.html">LYV</a><a class="tk" data-t="psky" data-sec="media-entertainment" href="../../PSKY/index.html">PSKY</a><a class="tk" data-t="wbd" data-sec="media-entertainment" href="../../WBD/index.html">WBD</a><a class="tk" data-t="wmg" data-sec="media-entertainment" href="../../WMG/index.html">WMG</a><div class="gh" data-sec="restaurants">Restaurants <span class="ghn">8</span></div><a class="tk" data-t="cmg" data-sec="restaurants" href="../../CMG/index.html">CMG</a><a class="tk" data-t="dpz" data-sec="restaurants" href="../../DPZ/index.html">DPZ</a><a class="tk" data-t="eat" data-sec="restaurants" href="../../EAT/index.html">EAT</a><a class="tk" data-t="jbfcy" data-sec="restaurants" href="../../JBFCY/index.html">JBFCY</a><a class="tk" data-t="krus" data-sec="restaurants" href="../../KRUS/index.html">KRUS</a><a class="tk" data-t="sbux" data-sec="restaurants" href="../../SBUX/index.html">SBUX</a><a class="tk" data-t="txrh" data-sec="restaurants" href="../../TXRH/index.html">TXRH</a><a class="tk" data-t="wing" data-sec="restaurants" href="../../WING/index.html">WING</a><div class="gh" data-sec="consumer-other">Consumer — other <span class="ghn">3</span></div><a class="tk" data-t="dks" data-sec="consumer-other" href="../../DKS/index.html">DKS</a><a class="tk" data-t="rivn" data-sec="consumer-other" href="../../RIVN/index.html">RIVN</a><a class="tk" data-t="sbh" data-sec="consumer-other" href="../../SBH/index.html">SBH</a><div class="gh" data-sec="consumer-staples">Consumer staples <span class="ghn">3</span></div><a class="tk" data-t="cost" data-sec="consumer-staples" href="../../COST/index.html">COST</a><a class="tk" data-t="elf" data-sec="consumer-staples" href="../../ELF/index.html">ELF</a><a class="tk" data-t="prmb" data-sec="consumer-staples" href="../../PRMB/index.html">PRMB</a><div class="gh" data-sec="beverages">Beverages <span class="ghn">3</span></div><a class="tk" data-t="celh" data-sec="beverages" href="../../CELH/index.html">CELH</a><a class="tk" data-t="fmx" data-sec="beverages" href="../../FMX/index.html">FMX</a><a class="tk" data-t="mnst" data-sec="beverages" href="../../MNST/index.html">MNST</a><div class="gh" data-sec="aerospace-defense">Aerospace &amp; defense <span class="ghn">2</span></div><a class="tk" data-t="axon" data-sec="aerospace-defense" href="../../AXON/index.html">AXON</a><a class="tk" data-t="rklb" data-sec="aerospace-defense" href="../../RKLB/index.html">RKLB</a><div class="gh" data-sec="data-analytics">Data &amp; analytics <span class="ghn">1</span></div><a class="tk" data-t="vrsk" data-sec="data-analytics" href="../../VRSK/index.html">VRSK</a><div class="gh" data-sec="medtech">Medtech <span class="ghn">1</span></div><a class="tk" data-t="tmdx" data-sec="medtech" href="../../TMDX/index.html">TMDX</a><div class="gh" data-sec="financials">Financials <span class="ghn">2</span></div><a class="tk" data-t="brk.b" data-sec="financials" href="../../BRK.B/index.html">BRK.B</a><a class="tk" data-t="jpm" data-sec="financials" href="../../JPM/index.html">JPM</a><div class="gh" data-sec="gold-mining">Gold &amp; mining <span class="ghn">1</span></div><a class="tk" data-t="orla" data-sec="gold-mining" href="../../ORLA/index.html">ORLA</a></div><div class="main"><h1>MSFT <span class="muted" style="font-size:15px;font-weight:400">Microsoft Corporation</span></h1><p class="sub">run Mar 30, 2026 14:59 · 1 run(s) · <span class="pill ">Estimate awaiting a re-run</span> <span class="pill ">last run used an earlier estimate model</span></p><div class="ctabs"><a class="ct on" href="../index.html">Overview</a><a class="ct" href="../estimates/index.html">Estimates</a><a class="ct" href="../ownership/index.html">Ownership</a><a class="ct" href="../transcripts/index.html">Transcripts</a><a class="ct" href="../press/index.html">Press</a><a class="ct" href="../decks/index.html">Decks</a><a class="ct" href="../research/index.html">Research</a><a class="ct" href="../search/index.html">Search</a></div><div class="stat"><div class="b"><div class="l">Price <span class="livedot" title="live">&#9679;</span></div><div class="v" data-live="MSFT">$466.63</div></div><div class="b"><div class="l">Mkt cap</div><div class="v ">$3.47T</div></div><div class="b"><div class="l">EV</div><div class="v ">$3.53T</div></div><div class="b"><div class="l">Fwd valuation</div><div class="v ">17.2x</div><div class="s ">EV/EBITDA (TTM)</div></div><div class="b"><div class="l">Avg price tgt</div><div class="v ">$635.32</div><div class="s up">+36.2% vs px</div></div><div class="b"><div class="l">Analysts</div><div class="v ">54</div><div class="s ">rec: strong_buy</div></div></div><div class="row" style="margin-top:14px"><span class="muted">Run Mar 30, 2026 14:59</span> </div><details style="margin:2px 0 4px"><summary class="muted" style="cursor:pointer;font-size:12px">All runs (1) and files (0)</summary><div class="row" style="margin-top:6px"><span class="muted">Runs:</span> <a class="btn on" href="index.html">Mar 30, 2026 14:59</a></div></details><div class="grid" style="margin-top:6px"><div class="panel col1"><div class="ph"><h2>Market overlay</h2><span class="src"><a href="../../../fn/market_overlay/q-ticker-MSFT/index.html">research/market_overlay.py ↗</a></span></div><div class="pb"><div class="pchart"><div class="pchdr"><span class="pcprice">—</span><span class="pcchg"></span><span class="pcdate"></span></div><div class="pcbtns"><button class="pcb" data-h="1D">1D</button><button class="pcb" data-h="5D">5D</button><button class="pcb" data-h="1M">1M</button><button class="pcb" data-h="6M">6M</button><button class="pcb" data-h="YTD">YTD</button><button class="pcb" data-h="1Y">1Y</button><button class="pcb" data-h="5Y">5Y</button><button class="pcb" data-h="MAX">MAX</button></div><div class="pcwrap"><svg class="pcsvg" viewBox="0 0 1000 240" role="img" aria-label="interactive price chart"><rect class="pcsel" x="0" y="0" width="0" height="0" fill="#7896d2" opacity="0.16" style="display:none"/><path class="pcarea" d="" stroke="none" opacity="0.10"/><path class="pcline" d="" fill="none" stroke-width="1.6"/><line class="pccross" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/><circle class="pcdot" r="3.6" stroke="var(--bg)" stroke-width="1.5" style="display:none"/><text class="pchi" x="948" y="14" fill="var(--dim)" font-size="10"></text><text class="pclo" x="948" y="220" fill="var(--dim)" font-size="10"></text></svg><div class="pctip"></div></div><script class="pcdata" type="application/json">{"ticker":"MSFT","daily":[["2020-12-28",214.08],["2020-12-29",213.31],["2020-12-30",210.96],["2020-12-31",211.67],["2021-01-04",207.17],["2021-01-05",207.37],["2021-01-06",201.99],["2021-01-07",207.74],["2021-01-08",209.0],["2021-01-11",206.97],["2021-01-12",204.54],["2021-01-13",205.88],["2021-01-14",202.72],["2021-01-15",202.37],["2021-01-19",205.98],["2021-01-20",213.49],["2021-01-21",214.09],["2021-01-22",215.03],["2021-01-25",218.43],["2021-01-26",221.1],["2021-01-27",221.64],["2021-01-28",227.38],["2021-01-29",220.75],["2021-02-01",228.06],["2021-02-02",227.93],["2021-02-03",231.25],["2021-02-04",230.31],["2021-02-05",230.49],["2021-02-08",230.75],["2021-02-09",231.98],["2021-02-10",231.08],["2021-02-11",232.67],["2021-02-12",233.15],["2021-02-16",231.92],["2021-02-17",232.93],["2021-02-18",232.54],["2021-02-19",229.85],["2021-02-22",223.69],["2021-02-23",222.5],["2021-02-24",223.72],["2021-02-25",218.42],["2021-02-26",221.65],["2021-03-01",226.0],["2021-03-02",223.08],["2021-03-03",217.06],["2021-03-04",216.27],["2021-03-05",220.91],["2021-03-08",216.89],["2021-03-09",222.99],["2021-03-10",221.69],["2021-03-11",226.19],["2021-03-12",224.87],["2021-03-15",223.97],["2021-03-16",226.74],["2021-03-17",226.1],["2021-03-18",220.07],["2021-03-19",219.72],["2021-03-22",225.1],["2021-03-23",226.61],["2021-03-24",224.59],["2021-03-25",221.62],["2021-03-26",225.57],["2021-03-29",224.38],["2021-03-30",221.15],["2021-03-31",224.89],["2021-04-01",231.16],["2021-04-05",237.57],["2021-04-06",236.42],["2021-04-07",238.37],["2021-04-08",241.56],["2021-04-09",244.04],["2021-04-12",244.1],["2021-04-13",246.56],["2021-04-14",243.79],["2021-04-15",247.52],["2021-04-16",248.71],["2021-04-19",246.8],["2021-04-20",246.34],["2021-04-21",248.55],["2021-04-22",245.3],["2021-04-23",249.1],["2021-04-26",249.48],["2021-04-27",249.88],["2021-04-28",242.81],["2021-04-29",240.86],["2021-04-30",240.54],["2021-05-03",240.24],["2021-05-04",236.35],["2021-05-05",235.09],["2021-05-06",238.2],["2021-05-07",240.81],["2021-05-10",235.77],["2021-05-11",234.87],["2021-05-12",227.97],["2021-05-13",231.81],["2021-05-14",236.7],["2021-05-17",233.86],["2021-05-18",231.86],["2021-05-19",232.43],["2021-05-20",235.65],["2021-05-21",234.39],["2021-05-24",239.76],["2021-05-25",240.66],["2021-05-26",240.44],["2021-05-27",238.35],["2021-05-28",238.71],["2021-06-01",236.53],["2021-06-02",236.43],["2021-06-03",234.91],["2021-06-04",239.77],["2021-06-07",242.65],["2021-06-08",241.47],["2021-06-09",242.44],["2021-06-10",245.93],["2021-06-11",246.55],["2021-06-14",248.47],["2021-06-15",247.0],["2021-06-16",246.07],["2021-06-17",249.43],["2021-06-18",248.03],["2021-06-21",251.09],["2021-06-22",253.84],["2021-06-23",253.61],["2021-06-24",254.97],["2021-06-25",253.37],["2021-06-28",256.91],["2021-06-29",259.47],["2021-06-30",258.99],["2021-07-01",259.66],["2021-07-02",265.45],["2021-07-06",265.46],["2021-07-07",267.63],["2021-07-08",265.23],["2021-07-09",265.72],["2021-07-12",265.13],["2021-07-13",268.63],["2021-07-14",270.09],["2021-07-15",268.68],["2021-07-16",268.41],["2021-07-19",264.83],["2021-07-20",267.04],["2021-07-21",269.03],["2021-07-22",273.56],["2021-07-23",276.94],["2021-07-26",276.35],["2021-07-27",273.95],["2021-07-28",273.64],["2021-07-29",273.91],["2021-07-30",272.39],["2021-08-02",272.3],["2021-08-03",274.5],["2021-08-04",273.92],["2021-08-05",276.79],["2021-08-06",276.74],["2021-08-09",275.66],["2021-08-10",273.85],["2021-08-11",274.34],["2021-08-12",277.07],["2021-08-13",279.98],["2021-08-16",281.65],["2021-08-17",280.2],["2021-08-18",278.48],["2021-08-19",284.27],["2021-08-20",291.54],["2021-08-23",291.82],["2021-08-24",289.87],["2021-08-25",289.29],["2021-08-26",286.49],["2021-08-27",287.09],["2021-08-30",290.8],["2021-08-31",289.16],["2021-09-01",289.12],["2021-09-02",288.46],["2021-09-03",288.46],["2021-09-07",287.54],["2021-09-08",287.56],["2021-09-09",284.73],["2021-09-10",283.25],["2021-09-13",284.48],["2021-09-14",287.16],["2021-09-15",291.98],["2021-09-16",292.36],["2021-09-17",287.24],["2021-09-20",281.9],["2021-09-21",282.38],["2021-09-22",286.0],["2021-09-23",286.94],["2021-09-24",286.74],["2021-09-27",281.78],["2021-09-28",271.58],["2021-09-29",272.04],["2021-09-30",270.04],["2021-10-01",276.92],["2021-10-04",271.18],["2021-10-05",276.6],["2021-10-06",280.76],["2021-10-07",282.43],["2021-10-08",282.43],["2021-10-11",281.84],["2021-10-12",280.54],["2021-10-13",283.83],["2021-10-14",290.0],["2021-10-15",291.4],["2021-10-18",294.35],["2021-10-19",295.25],["2021-10-20",294.46],["2021-10-21",297.67],["2021-10-22",296.14],["2021-10-25",295.15],["2021-10-26",297.05],["2021-10-27",309.56],["2021-10-28",310.69],["2021-10-29",317.65],["2021-11-01",315.5],["2021-11-02",319.1],["2021-11-03",319.93],["2021-11-04",322.27],["2021-11-05",321.9],["2021-11-08",322.79],["2021-11-09",321.8],["2021-11-10",316.87],["2021-11-11",318.43],["2021-11-12",322.54],["2021-11-15",321.91],["2021-11-16",325.21],["2021-11-17",325.43],["2021-11-18",327.49],["2021-11-19",329.26],["2021-11-22",326.11],["2021-11-23",324.05],["2021-11-24",324.27],["2021-11-26",316.37],["2021-11-29",323.04],["2021-11-30",317.24],["2021-12-01",316.75],["2021-12-02",316.19],["2021-12-03",309.97],["2021-12-06",313.02],["2021-12-07",321.4],["2021-12-08",321.45],["2021-12-09",319.65],["2021-12-10",328.71],["2021-12-13",325.7],["2021-12-14",315.08],["2021-12-15",321.14],["2021-12-16",311.78],["2021-12-17",310.73],["2021-12-20",306.99],["2021-12-21",314.08],["2021-12-22",319.75],["2021-12-23",321.18],["2021-12-27",328.63],["2021-12-28",327.47],["2021-12-29",328.15],["2021-12-30",325.62],["2021-12-31",322.74],["2022-01-03",321.24],["2022-01-04",315.73],["2022-01-05",303.61],["2022-01-06",301.21],["2022-01-07",301.36],["2022-01-10",301.58],["2022-01-11",302.26],["2022-01-12",305.42],["2022-01-13",292.49],["2022-01-14",297.68],["2022-01-18",290.43],["2022-01-19",291.08],["2022-01-20",289.42],["2022-01-21",284.08],["2022-01-24",284.41],["2022-01-25",276.84],["2022-01-26",284.73],["2022-01-27",287.74],["2022-01-28",295.82],["2022-01-31",298.43],["2022-02-01",296.3],["2022-02-02",300.81],["2022-02-03",289.09],["2022-02-04",293.59],["2022-02-07",288.8],["2022-02-08",292.26],["2022-02-09",298.65],["2022-02-10",290.17],["2022-02-11",283.13],["2022-02-14",283.09],["2022-02-15",288.34],["2022-02-16",288.0],["2022-02-17",279.57],["2022-02-18",276.88],["2022-02-22",276.68],["2022-02-23",269.51],["2022-02-24",283.28],["2022-02-25",285.9],["2022-02-28",287.32],["2022-03-01",283.63],["2022-03-02",288.67],["2022-03-03",284.56],["2022-03-04",278.73],["2022-03-07",268.2],["2022-03-08",265.26],["2022-03-09",277.43],["2022-03-10",274.63],["2022-03-11",269.32],["2022-03-14",265.83],["2022-03-15",276.13],["2022-03-16",283.09],["2022-03-17",283.89],["2022-03-18",288.9],["2022-03-21",287.68],["2022-03-22",292.39],["2022-03-23",287.99],["2022-03-24",292.43],["2022-03-25",292.02],["2022-03-28",298.77],["2022-03-29",303.3],["2022-03-30",301.81],["2022-03-31",296.48],["2022-04-01",297.54],["2022-04-04",302.88],["2022-04-05",298.95],["2022-04-06",288.0],["2022-04-07",289.8],["2022-04-08",285.57],["2022-04-11",274.31],["2022-04-12",271.23],["2022-04-13",276.58],["2022-04-14",269.09],["2022-04-18",269.75],["2022-04-19",274.35],["2022-04-20",275.37],["2022-04-21",270.03],["2022-04-22",263.51],["2022-04-25",269.94],["2022-04-26",259.85],["2022-04-27",272.35],["2022-04-28",278.51],["2022-04-29",266.87],["2022-05-02",273.55],["2022-05-03",270.96],["2022-05-04",278.85],["2022-05-05",266.7],["2022-05-06",264.18],["2022-05-09",254.42],["2022-05-10",259.15],["2022-05-11",250.55],["2022-05-12",245.55],["2022-05-13",251.1],["2022-05-16",251.46],["2022-05-17",256.58],["2022-05-18",244.9],["2022-05-19",243.99],["2022-05-20",243.43],["2022-05-23",251.23],["2022-05-24",250.24],["2022-05-25",253.03],["2022-05-26",256.29],["2022-05-27",263.36],["2022-05-31",262.04],["2022-06-01",262.57],["2022-06-02",264.65],["2022-06-03",260.26],["2022-06-06",259.04],["2022-06-07",262.65],["2022-06-08",260.64],["2022-06-09",255.22],["2022-06-10",243.85],["2022-06-13",233.5],["2022-06-14",235.65],["2022-06-15",242.66],["2022-06-16",236.12],["2022-06-17",238.7],["2022-06-21",244.57],["2022-06-22",243.98],["2022-06-23",249.5],["2022-06-24",258.02],["2022-06-27",255.32],["2022-06-28",247.21],["2022-06-29",250.85],["2022-06-30",247.55],["2022-07-01",250.2],["2022-07-05",253.35],["2022-07-06",256.59],["2022-07-07",258.7],["2022-07-08",257.98],["2022-07-11",254.95],["2022-07-12",244.5],["2022-07-13",243.59],["2022-07-14",244.9],["2022-07-15",247.44],["2022-07-18",245.06],["2022-07-19",250.15],["2022-07-20",252.79],["2022-07-21",255.27],["2022-07-22",250.95],["2022-07-25",249.47],["2022-07-26",242.79],["2022-07-27",259.03],["2022-07-28",266.42],["2022-07-29",270.59],["2022-08-01",267.96],["2022-08-02",264.89],["2022-08-03",272.26],["2022-08-04",273.4],["2022-08-05",272.68],["2022-08-08",270.19],["2022-08-09",272.1],["2022-08-10",278.71],["2022-08-11",276.65],["2022-08-12",281.36],["2022-08-15",282.86],["2022-08-16",282.13],["2022-08-17",281.39],["2022-08-18",280.27],["2022-08-19",276.39],["2022-08-22",268.28],["2022-08-23",267.01],["2022-08-24",266.39],["2022-08-25",269.34],["2022-08-26",258.95],["2022-08-29",256.19],["2022-08-30",254.0],["2022-08-31",252.55],["2022-09-01",251.52],["2022-09-02",247.33],["2022-09-06",244.61],["2022-09-07",249.29],["2022-09-08",249.7],["2022-09-09",255.44],["2022-09-12",257.56],["2022-09-13",243.4],["2022-09-14",243.62],["2022-09-15",237.01],["2022-09-16",236.39],["2022-09-19",236.18],["2022-09-20",234.18],["2022-09-21",230.8],["2022-09-22",232.76],["2022-09-23",229.81],["2022-09-26",229.35],["2022-09-27",228.35],["2022-09-28",232.85],["2022-09-29",229.4],["2022-09-30",224.96],["2022-10-03",232.53],["2022-10-04",240.39],["2022-10-05",240.7],["2022-10-06",238.37],["2022-10-07",226.25],["2022-10-10",221.43],["2022-10-11",217.72],["2022-10-12",218.05],["2022-10-13",226.25],["2022-10-14",220.77],["2022-10-17",229.43],["2022-10-18",230.37],["2022-10-19",228.42],["2022-10-20",228.1],["2022-10-21",233.86],["2022-10-24",238.82],["2022-10-25",242.11],["2022-10-26",223.43],["2022-10-27",219.02],["2022-10-28",227.83],["2022-10-31",224.21],["2022-11-01",220.39],["2022-11-02",212.59],["2022-11-03",206.94],["2022-11-04",213.84],["2022-11-07",220.1],["2022-11-08",221.07],["2022-11-09",216.85],["2022-11-10",234.69],["2022-11-11",238.68],["2022-11-14",233.31],["2022-11-15",233.72],["2022-11-16",234.14],["2022-11-17",234.1],["2022-11-18",233.65],["2022-11-21",234.45],["2022-11-22",237.34],["2022-11-23",239.81],["2022-11-25",239.72],["2022-11-28",234.17],["2022-11-29",232.79],["2022-11-30",247.13],["2022-12-01",246.7],["2022-12-02",247.02],["2022-12-05",242.35],["2022-12-06",237.43],["2022-12-07",236.7],["2022-12-08",239.64],["2022-12-09",237.72],["2022-12-12",244.59],["2022-12-13",248.86],["2022-12-14",249.15],["2022-12-15",241.2],["2022-12-16",237.01],["2022-12-19",232.9],["2022-12-20",234.21],["2022-12-21",236.76],["2022-12-22",230.72],["2022-12-23",231.24],["2022-12-27",229.52],["2022-12-28",227.17],["2022-12-29",233.45],["2022-12-30",232.29],["2023-01-03",232.06],["2023-01-04",221.91],["2023-01-05",215.33],["2023-01-06",217.87],["2023-01-09",219.99],["2023-01-10",221.67],["2023-01-11",228.37],["2023-01-12",231.03],["2023-01-13",231.72],["2023-01-17",232.81],["2023-01-18",228.41],["2023-01-19",224.65],["2023-01-20",232.68],["2023-01-23",234.97],["2023-01-24",234.45],["2023-01-25",233.06],["2023-01-26",240.22],["2023-01-27",240.37],["2023-01-30",235.09],["2023-01-31",240.03],["2023-02-01",244.82],["2023-02-02",256.3],["2023-02-03",250.24],["2023-02-06",248.71],["2023-02-07",259.16],["2023-02-08",258.36],["2023-02-09",255.35],["2023-02-10",254.84],["2023-02-13",262.81],["2023-02-14",263.63],["2023-02-15",261.52],["2023-02-16",254.56],["2023-02-17",250.59],["2023-02-21",245.35],["2023-02-22",244.23],["2023-02-23",247.39],["2023-02-24",242.0],["2023-02-27",242.92],["2023-02-28",242.2],["2023-03-01",239.14],["2023-03-02",243.84],["2023-03-03",247.9],["2023-03-06",249.43],["2023-03-07",246.79],["2023-03-08",246.35],["2023-03-09",245.01],["2023-03-10",241.39],["2023-03-13",246.57],["2023-03-14",253.24],["2023-03-15",257.75],["2023-03-16",268.2],["2023-03-17",271.34],["2023-03-20",264.35],["2023-03-21",265.85],["2023-03-22",264.41],["2023-03-23",269.62],["2023-03-24",272.45],["2023-03-27",268.38],["2023-03-28",267.26],["2023-03-29",272.39],["2023-03-30",275.83],["2023-03-31",279.95],["2023-04-03",278.91],["2023-04-04",278.87],["2023-04-05",276.11],["2023-04-06",283.16],["2023-04-10",281.01],["2023-04-11",274.64],["2023-04-12",275.28],["2023-04-13",281.45],["2023-04-14",277.86],["2023-04-17",280.44],["2023-04-18",280.02],["2023-04-19",280.1],["2023-04-20",277.83],["2023-04-21",277.49],["2023-04-24",273.61],["2023-04-25",267.45],["2023-04-26",286.82],["2023-04-27",296.0],["2023-04-28",298.36],["2023-05-01",296.71],["2023-05-02",296.57],["2023-05-03",295.59],["2023-05-04",296.57],["2023-05-05",301.66],["2023-05-08",299.71],["2023-05-09",298.11],["2023-05-10",303.27],["2023-05-11",301.13],["2023-05-12",300.02],["2023-05-15",300.5],["2023-05-16",302.71],["2023-05-17",305.58],["2023-05-18",309.97],["2023-05-19",309.8],["2023-05-22",312.56],["2023-05-23",306.8],["2023-05-24",305.43],["2023-05-25",317.18],["2023-05-26",323.96],["2023-05-30",322.32],["2023-05-31",319.58],["2023-06-01",323.66],["2023-06-02",326.4],["2023-06-05",326.93],["2023-06-06",324.73],["2023-06-07",314.7],["2023-06-08",316.53],["2023-06-09",318.02],["2023-06-12",322.95],["2023-06-13",325.32],["2023-06-14",328.29],["2023-06-15",338.76],["2023-06-16",333.15],["2023-06-20",328.98],["2023-06-21",324.61],["2023-06-22",330.6],["2023-06-23",326.03],["2023-06-26",319.78],["2023-06-27",325.59],["2023-06-28",326.84],["2023-06-29",326.06],["2023-06-30",331.4],["2023-07-03",328.92],["2023-07-05",329.08],["2023-07-06",332.11],["2023-07-07",328.17],["2023-07-10",322.93],["2023-07-11",323.55],["2023-07-12",328.15],["2023-07-13",333.47],["2023-07-14",335.98],["2023-07-17",336.45],["2023-07-18",349.84],["2023-07-19",345.55],["2023-07-20",337.56],["2023-07-21",334.55],["2023-07-24",335.85],["2023-07-25",341.56],["2023-07-26",328.71],["2023-07-27",321.85],["2023-07-28",329.29],["2023-07-31",326.91],["2023-08-01",327.32],["2023-08-02",318.71],["2023-08-03",317.9],["2023-08-04",318.99],["2023-08-07",321.25],["2023-08-08",317.3],["2023-08-09",313.58],["2023-08-10",314.27],["2023-08-11",312.4],["2023-08-14",315.35],["2023-08-15",313.22],["2023-08-16",312.46],["2023-08-17",309.03],["2023-08-18",308.64],["2023-08-21",313.91],["2023-08-22",314.47],["2023-08-23",318.9],["2023-08-24",312.04],["2023-08-25",314.98],["2023-08-28",315.68],["2023-08-29",320.28],["2023-08-30",320.65],["2023-08-31",319.64],["2023-09-01",320.52],["2023-09-05",325.29],["2023-09-06",324.63],["2023-09-07",321.74],["2023-09-08",325.99],["2023-09-11",329.57],["2023-09-12",323.55],["2023-09-13",327.74],["2023-09-14",330.31],["2023-09-15",322.04],["2023-09-18",320.91],["2023-09-19",320.51],["2023-09-20",312.82],["2023-09-21",311.62],["2023-09-22",309.16],["2023-09-25",309.67],["2023-09-26",304.41],["2023-09-27",305.04],["2023-09-28",305.87],["2023-09-29",307.93],["2023-10-02",313.83],["2023-10-03",305.63],["2023-10-04",311.06],["2023-10-05",311.45],["2023-10-06",319.15],["2023-10-09",321.65],["2023-10-10",320.26],["2023-10-11",324.19],["2023-10-12",322.96],["2023-10-13",319.61],["2023-10-16",324.4],["2023-10-17",323.84],["2023-10-18",321.93],["2023-10-19",323.11],["2023-10-20",318.58],["2023-10-23",321.16],["2023-10-24",322.34],["2023-10-25",332.23],["2023-10-26",319.77],["2023-10-27",321.64],["2023-10-30",328.96],["2023-10-31",329.74],["2023-11-01",337.5],["2023-11-02",339.69],["2023-11-03",344.06],["2023-11-06",347.7],["2023-11-07",351.6],["2023-11-08",354.2],["2023-11-09",351.76],["2023-11-10",360.51],["2023-11-13",357.6],["2023-11-14",361.1],["2023-11-15",361.25],["2023-11-16",367.6],["2023-11-17",361.42],["2023-11-20",368.84],["2023-11-21",364.57],["2023-11-22",369.24],["2023-11-24",368.83],["2023-11-27",369.98],["2023-11-28",373.98],["2023-11-29",370.22],["2023-11-30",370.27],["2023-12-01",365.97],["2023-12-04",360.73],["2023-12-05",364.03],["2023-12-06",360.4],["2023-12-07",362.5],["2023-12-08",365.7],["2023-12-11",362.84],["2023-12-12",365.85],["2023-12-13",365.84],["2023-12-14",357.59],["2023-12-15",362.28],["2023-12-18",364.16],["2023-12-19",364.75],["2023-12-20",362.17],["2023-12-21",365.03],["2023-12-22",366.04],["2023-12-26",366.12],["2023-12-27",365.54],["2023-12-28",366.73],["2023-12-29",367.47],["2024-01-02",362.42],["2024-01-03",362.15],["2024-01-04",359.55],["2024-01-05",359.37],["2024-01-08",366.15],["2024-01-09",367.23],["2024-01-10",374.05],["2024-01-11",375.86],["2024-01-12",379.62],["2024-01-16",381.38],["2024-01-17",380.59],["2024-01-18",384.89],["2024-01-19",389.58],["2024-01-22",387.47],["2024-01-23",389.81],["2024-01-24",393.39],["2024-01-25",395.64],["2024-01-26",394.72],["2024-01-29",400.38],["2024-01-30",399.28],["2024-01-31",388.52],["2024-02-01",394.58],["2024-02-02",401.85],["2024-02-05",396.41],["2024-02-06",396.25],["2024-02-07",404.61],["2024-02-08",404.67],["2024-02-09",410.97],["2024-02-12",405.8],["2024-02-13",397.06],["2024-02-14",400.9],["2024-02-15",398.03],["2024-02-16",395.58],["2024-02-20",394.34],["2024-02-21",393.74],["2024-02-22",403.01],["2024-02-23",401.73],["2024-02-26",398.99],["2024-02-27",398.93],["2024-02-28",399.16],["2024-02-29",404.96],["2024-03-01",406.78],["2024-03-04",406.21],["2024-03-05",394.2],["2024-03-06",393.65],["2024-03-07",400.55],["2024-03-08",397.7],["2024-03-11",396.03],["2024-03-12",406.57],["2024-03-13",406.39],["2024-03-14",416.3],["2024-03-15",407.68],["2024-03-18",408.56],["2024-03-19",412.57],["2024-03-20",416.31],["2024-03-21",420.36],["2024-03-22",419.74],["2024-03-25",413.99],["2024-03-26",412.8],["2024-03-27",412.59],["2024-03-28",411.89],["2024-04-01",415.66],["2024-04-02",412.6],["2024-04-03",411.63],["2024-04-04",409.11],["2024-04-05",416.59],["2024-04-08",415.68],["2024-04-09",417.34],["2024-04-10",414.38],["2024-04-11",418.95],["2024-04-12",413.05],["2024-04-15",404.96],["2024-04-16",405.88],["2024-04-17",403.2],["2024-04-18",395.79],["2024-04-19",390.75],["2024-04-22",392.55],["2024-04-23",399.02],["2024-04-24",400.48],["2024-04-25",390.67],["2024-04-26",397.79],["2024-04-29",393.81],["2024-04-30",381.16],["2024-05-01",386.65],["2024-05-02",389.49],["2024-05-03",398.13],["2024-05-06",404.86],["2024-05-07",400.75],["2024-05-08",401.93],["2024-05-09",403.67],["2024-05-10",406.04],["2024-05-13",405.04],["2024-05-14",407.82],["2024-05-15",414.95],["2024-05-16",412.9],["2024-05-17",412.13],["2024-05-20",417.17],["2024-05-21",420.8],["2024-05-22",422.25],["2024-05-23",418.79],["2024-05-24",421.89],["2024-05-28",422.05],["2024-05-29",420.92],["2024-05-30",406.7],["2024-05-31",407.15],["2024-06-03",405.57],["2024-06-04",408.07],["2024-06-05",415.86],["2024-06-06",416.36],["2024-06-07",415.7],["2024-06-10",419.65],["2024-06-11",424.37],["2024-06-12",432.58],["2024-06-13",433.09],["2024-06-14",434.07],["2024-06-17",439.75],["2024-06-18",437.76],["2024-06-20",437.13],["2024-06-21",441.14],["2024-06-24",439.07],["2024-06-25",442.28],["2024-06-26",443.47],["2024-06-27",444.15],["2024-06-28",438.36],["2024-07-01",447.95],["2024-07-02",450.45],["2024-07-03",451.92],["2024-07-05",458.57],["2024-07-08",457.28],["2024-07-09",450.71],["2024-07-10",457.29],["2024-07-11",445.96],["2024-07-12",444.83],["2024-07-15",445.24],["2024-07-16",440.88],["2024-07-17",435.0],["2024-07-18",431.91],["2024-07-19",428.71],["2024-07-22",434.43],["2024-07-23",436.3],["2024-07-24",420.66],["2024-07-25",410.36],["2024-07-26",417.1],["2024-07-29",418.53],["2024-07-30",414.79],["2024-07-31",410.31],["2024-08-01",409.09],["2024-08-02",400.64],["2024-08-05",387.56],["2024-08-06",391.93],["2024-08-07",390.77],["2024-08-08",394.95],["2024-08-09",398.22],["2024-08-12",398.99],["2024-08-13",406.05],["2024-08-14",408.85],["2024-08-15",413.68],["2024-08-16",411.17],["2024-08-19",414.17],["2024-08-20",417.39],["2024-08-21",416.74],["2024-08-22",408.3],["2024-08-23",409.52],["2024-08-26",406.27],["2024-08-27",406.62],["2024-08-28",403.44],["2024-08-29",405.91],["2024-08-30",409.86],["2024-09-03",402.3],["2024-09-04",401.76],["2024-09-05",401.26],["2024-09-06",394.69],["2024-09-09",398.64],["2024-09-10",406.97],["2024-09-11",415.66],["2024-09-12",419.55],["2024-09-13",423.08],["2024-09-16",423.81],["2024-09-17",427.56],["2024-09-18",423.29],["2024-09-19",431.04],["2024-09-20",427.67],["2024-09-23",425.95],["2024-09-24",421.68],["2024-09-25",424.57],["2024-09-26",423.78],["2024-09-27",420.55],["2024-09-30",422.79],["2024-10-01",413.35],["2024-10-02",409.85],["2024-10-03",409.27],["2024-10-04",408.8],["2024-10-07",402.39],["2024-10-08",407.47],["2024-10-09",410.18],["2024-10-10",408.58],["2024-10-11",409.06],["2024-10-14",411.83],["2024-10-15",411.43],["2024-10-16",408.86],["2024-10-17",409.45],["2024-10-18",410.86],["2024-10-21",411.47],["2024-10-22",420.05],["2024-10-23",417.19],["2024-10-24",417.32],["2024-10-25",420.68],["2024-10-28",419.15],["2024-10-29",424.41],["2024-10-30",424.98],["2024-10-31",399.26],["2024-11-01",403.21],["2024-11-04",401.33],["2024-11-05",404.28],["2024-11-06",412.85],["2024-11-07",418.01],["2024-11-08",415.17],["2024-11-11",410.72],["2024-11-12",415.65],["2024-11-13",417.78],["2024-11-14",419.44],["2024-11-15",407.76],["2024-11-18",408.51],["2024-11-19",410.5],["2024-11-20",408.24],["2024-11-21",406.48],["2024-11-22",410.54],["2024-11-25",412.31],["2024-11-26",421.36],["2024-11-27",416.44],["2024-11-29",416.9],["2024-12-02",424.31],["2024-12-03",424.52],["2024-12-04",430.65],["2024-12-05",435.77],["2024-12-06",436.7],["2024-12-09",439.11],["2024-12-10",436.47],["2024-12-11",442.04],["2024-12-12",442.6],["2024-12-13",440.35],["2024-12-16",444.6],["2024-12-17",447.42],["2024-12-18",430.62],["2024-12-19",430.26],["2024-12-20",429.84],["2024-12-23",428.51],["2024-12-24",432.53],["2024-12-26",431.33],["2024-12-27",423.86],["2024-12-30",418.25],["2024-12-31",414.97],["2025-01-02",412.1],["2025-01-03",416.8],["2025-01-06",421.23],["2025-01-07",415.83],["2025-01-08",417.99],["2025-01-10",412.46],["2025-01-13",410.73],["2025-01-14",409.23],["2025-01-15",419.71],["2025-01-16",418.01],["2025-01-17",422.39],["2025-01-21",421.87],["2025-01-22",439.29],["2025-01-23",439.79],["2025-01-24",437.18],["2025-01-27",427.83],["2025-01-28",440.28],["2025-01-29",435.48],["2025-01-30",408.56],["2025-01-31",408.63],["2025-02-03",404.56],["2025-02-04",405.99],["2025-02-05",406.89],["2025-02-06",409.38],["2025-02-07",403.41],["2025-02-10",405.84],["2025-02-11",405.07],["2025-02-12",402.71],["2025-02-13",404.18],["2025-02-14",402.11],["2025-02-18",403.3],["2025-02-19",408.35],["2025-02-20",410.51],["2025-02-21",402.7],["2025-02-24",398.54],["2025-02-25",392.52],["2025-02-26",394.33],["2025-02-27",387.23],["2025-02-28",391.63],["2025-03-03",383.24],["2025-03-04",383.36],["2025-03-05",395.6],["2025-03-06",391.53],["2025-03-07",388.0],["2025-03-10",375.02],["2025-03-11",375.31],["2025-03-12",378.09],["2025-03-13",373.65],["2025-03-14",383.31],["2025-03-17",383.45],["2025-03-18",378.34],["2025-03-19",382.58],["2025-03-20",381.61],["2025-03-21",385.97],["2025-03-24",387.77],["2025-03-25",389.82],["2025-03-26",384.7],["2025-03-27",385.3],["2025-03-28",373.68],["2025-03-31",370.32],["2025-04-01",377.03],["2025-04-02",376.98],["2025-04-03",368.07],["2025-04-04",354.98],["2025-04-07",353.03],["2025-04-08",349.77],["2025-04-09",385.22],["2025-04-10",376.2],["2025-04-11",383.2],["2025-04-14",382.57],["2025-04-15",380.52],["2025-04-16",366.59],["2025-04-17",362.81],["2025-04-21",354.27],["2025-04-22",361.86],["2025-04-23",369.33],["2025-04-24",382.07],["2025-04-25",386.56],["2025-04-28",385.88],["2025-04-29",388.72],["2025-04-30",389.92],["2025-05-01",419.65],["2025-05-02",429.4],["2025-05-05",430.28],["2025-05-06",427.46],["2025-05-07",427.5],["2025-05-08",432.25],["2025-05-09",432.8],["2025-05-12",443.19],["2025-05-13",443.07],["2025-05-14",446.82],["2025-05-15",447.83],["2025-05-16",448.96],["2025-05-19",453.5],["2025-05-20",452.81],["2025-05-21",447.28],["2025-05-22",449.54],["2025-05-23",444.91],["2025-05-27",455.3],["2025-05-28",452.01],["2025-05-29",453.31],["2025-05-30",454.97],["2025-06-02",456.57],["2025-06-03",457.55],["2025-06-04",458.44],["2025-06-05",462.21],["2025-06-06",464.88],["2025-06-09",467.22],["2025-06-10",465.41],["2025-06-11",467.09],["2025-06-12",473.27],["2025-06-13",469.4],["2025-06-16",473.54],["2025-06-17",472.45],["2025-06-18",474.62],["2025-06-20",471.82],["2025-06-23",480.32],["2025-06-24",484.38],["2025-06-25",486.51],["2025-06-26",491.63],["2025-06-27",490.14],["2025-06-30",491.59],["2025-07-01",486.29],["2025-07-02",485.35],["2025-07-03",493.0],["2025-07-07",491.9],["2025-07-08",490.81],["2025-07-09",497.62],["2025-07-10",495.61],["2025-07-11",497.43],["2025-07-14",497.14],["2025-07-15",499.9],["2025-07-16",499.71],["2025-07-17",505.71],["2025-07-18",504.08],["2025-07-21",504.09],["2025-07-22",499.36],["2025-07-23",499.95],["2025-07-24",504.9],["2025-07-25",507.7],["2025-07-28",506.51],["2025-07-29",506.57],["2025-07-30",507.24],["2025-07-31",527.26],["2025-08-01",517.98],["2025-08-04",529.37],["2025-08-05",521.58],["2025-08-06",518.8],["2025-08-07",514.75],["2025-08-08",515.93],["2025-08-11",515.67],["2025-08-12",523.05],["2025-08-13",514.49],["2025-08-14",516.37],["2025-08-15",514.09],["2025-08-18",511.05],["2025-08-19",503.81],["2025-08-20",499.8],["2025-08-21",499.16],["2025-08-22",502.12],["2025-08-25",499.18],["2025-08-26",496.98],["2025-08-27",501.64],["2025-08-28",504.51],["2025-08-29",501.59],["2025-09-02",500.03],["2025-09-03",500.26],["2025-09-04",502.85],["2025-09-05",490.01],["2025-09-08",493.18],["2025-09-09",493.39],["2025-09-10",495.33],["2025-09-11",495.96],["2025-09-12",504.76],["2025-09-15",510.17],["2025-09-16",503.91],["2025-09-17",504.88],["2025-09-18",503.33],["2025-09-19",512.71],["2025-09-22",509.27],["2025-09-23",504.1],["2025-09-24",505.01],["2025-09-25",501.92],["2025-09-26",506.31],["2025-09-29",509.42],["2025-09-30",512.73],["2025-10-01",514.48],["2025-10-02",510.55],["2025-10-03",512.14],["2025-10-06",523.25],["2025-10-07",518.7],["2025-10-08",519.56],["2025-10-09",517.14],["2025-10-10",505.81],["2025-10-13",508.87],["2025-10-14",508.4],["2025-10-15",508.26],["2025-10-16",506.46],["2025-10-17",508.41],["2025-10-20",511.58],["2025-10-21",512.45],["2025-10-22",515.3],["2025-10-23",515.32],["2025-10-24",518.34],["2025-10-27",526.17],["2025-10-28",536.61],["2025-10-29",536.09],["2025-10-30",520.46],["2025-10-31",512.59],["2025-11-03",511.82],["2025-11-04",509.15],["2025-11-05",502.05],["2025-11-06",492.09],["2025-11-07",491.82],["2025-11-10",500.9],["2025-11-11",503.56],["2025-11-12",505.99],["2025-11-13",498.22],["2025-11-14",505.04],["2025-11-17",502.38],["2025-11-18",488.82],["2025-11-19",482.21],["2025-11-20",474.5],["2025-11-21",468.24],["2025-11-24",470.1],["2025-11-25",473.07],["2025-11-26",481.51],["2025-11-28",487.97],["2025-12-01",482.74],["2025-12-02",485.97],["2025-12-03",473.8],["2025-12-04",476.89],["2025-12-05",479.19],["2025-12-08",486.98],["2025-12-09",487.98],["2025-12-10",474.63],["2025-12-11",479.5],["2025-12-12",474.6],["2025-12-15",470.92],["2025-12-16",472.47],["2025-12-17",472.21],["2025-12-18",480.0],["2025-12-19",481.93],["2025-12-22",480.93],["2025-12-23",482.85],["2025-12-24",484.01],["2025-12-26",483.7],["2025-12-29",483.1],["2025-12-30",483.47],["2025-12-31",479.64],["2026-01-02",469.05],["2026-01-05",468.96],["2026-01-06",474.58],["2026-01-07",479.5],["2026-01-08",474.18],["2026-01-09",475.34],["2026-01-12",473.26],["2026-01-13",466.8],["2026-01-14",455.6],["2026-01-15",452.91],["2026-01-16",456.08],["2026-01-20",450.78],["2026-01-21",440.46],["2026-01-22",447.43],["2026-01-23",462.12],["2026-01-26",466.41],["2026-01-27",476.63],["2026-01-28",477.67],["2026-01-29",429.94],["2026-01-30",426.75],["2026-02-02",419.89],["2026-02-03",407.83],["2026-02-04",410.79],["2026-02-05",390.43],["2026-02-06",397.84],["2026-02-09",410.2],["2026-02-10",409.87],["2026-02-11",401.05],["2026-02-12",398.54],["2026-02-13",398.02],["2026-02-17",393.6],["2026-02-18",396.32],["2026-02-19",396.09],["2026-02-20",394.86],["2026-02-23",382.18],["2026-02-24",386.68],["2026-02-25",398.21],["2026-02-26",399.33],["2026-02-27",390.4],["2026-03-02",396.18],["2026-03-03",401.52],["2026-03-04",402.79],["2026-03-05",408.23],["2026-03-06",406.52],["2026-03-09",406.97],["2026-03-10",403.34],["2026-03-11",402.47],["2026-03-12",399.47],["2026-03-13",393.19],["2026-03-16",397.57],["2026-03-17",397.03],["2026-03-18",389.46],["2026-03-19",386.7],["2026-03-20",379.6],["2026-03-23",380.72],["2026-03-24",370.52],["2026-03-25",368.83],["2026-03-26",363.79],["2026-03-27",354.64],["2026-03-30",356.82],["2026-03-31",367.97],["2026-04-01",367.17],["2026-04-02",371.24],["2026-04-06",370.66],["2026-04-07",370.07],["2026-04-08",372.1],["2026-04-09",370.85],["2026-04-10",368.66],["2026-04-13",382.08],["2026-04-14",390.77],["2026-04-15",408.77],["2026-04-16",417.76],["2026-04-17",420.27],["2026-04-20",415.58],["2026-04-21",421.63],["2026-04-22",430.34],["2026-04-23",413.27],["2026-04-24",422.09],["2026-04-27",422.29],["2026-04-28",426.69],["2026-04-29",421.93],["2026-04-30",405.35],["2026-05-01",411.97],["2026-05-04",411.16],["2026-05-05",408.93],["2026-05-06",411.49],["2026-05-07",418.26],["2026-05-08",412.65],["2026-05-11",410.2],["2026-05-12",405.34],["2026-05-13",402.8],["2026-05-14",406.99],["2026-05-15",419.41],["2026-05-18",421.02],["2026-05-19",414.93],["2026-05-20",418.55],["2026-05-21",417.5],["2026-05-22",416.98],["2026-05-26",414.45],["2026-05-27",411.1],["2026-05-28",425.37],["2026-05-29",448.53],["2026-06-01",458.77],["2026-06-02",439.63],["2026-06-03",425.71],["2026-06-04",426.42],["2026-06-05",415.09],["2026-06-08",410.17],["2026-06-09",401.88],["2026-06-10",395.85],["2026-06-11",388.86],["2026-06-12",389.25],["2026-06-15",398.24],["2026-06-16",392.33],["2026-06-17",377.47],["2026-06-18",377.96],["2026-06-22",365.94],["2026-06-23",372.52],["2026-06-24",364.07],["2026-06-25",351.49],["2026-06-26",371.55],["2026-06-29",367.17],["2026-06-30",371.6],["2026-07-01",382.82],["2026-07-02",389.0],["2026-07-06",385.27],["2026-07-07",387.36],["2026-07-08",381.88],["2026-07-09",382.9],["2026-07-10",383.64],["2026-07-13",389.5],["2026-07-14",383.47],["2026-07-15",394.13],["2026-07-16",399.57],["2026-07-17",392.32],["2026-07-20",400.76],["2026-07-21",396.24],["2026-07-22",388.86],["2026-07-23",380.13],["2026-07-24",380.25],["2026-07-27",387.62],["2026-07-28",391.85],["2026-07-29",389.05],["2026-07-30",449.38],["2026-07-31",462.95],["2026-08-03",485.8],["2026-08-04",490.94],["2026-08-05",485.61],["2026-08-06",497.96],["2026-08-07",498.09],["2026-08-10",504.14],["2026-08-11",501.89],["2026-08-12",490.56],["2026-08-13",494.99],["2026-08-14",493.52],["2026-08-17",478.52],["2026-08-18",479.8],["2026-08-19",482.47],["2026-08-20",480.22],["2026-08-21",482.31],["2026-08-24",486.37],["2026-08-25",490.76],["2026-08-26",495.41],["2026-08-27",504.09],["2026-08-28",512.54],["2026-08-31",506.31],["2026-09-01",500.05],["2026-09-02",495.86],["2026-09-03",509.14],["2026-09-04",498.74],["2026-09-08",493.0],["2026-09-09",490.7],["2026-09-10",491.49],["2026-09-11",494.67],["2026-09-14",504.44],["2026-09-15",496.16],["2026-09-16",489.35],["2026-09-17",496.79],["2026-09-18",492.83],["2026-09-21",500.64],["2026-09-22",497.04],["2026-09-23",499.62],["2026-09-24",496.97],["2026-09-25",515.17],["2026-09-28",508.24],["2026-09-29",507.98],["2026-09-30",511.91],["2026-10-01",511.81],["2026-10-02",516.53],["2026-10-05",524.17],["2026-10-06",528.28],["2026-10-07",528.74],["2026-10-08",521.6],["2026-10-09",534.04],["2026-10-12",540.11],["2026-10-13",542.4],["2026-10-14",532.66],["2026-10-15",538.4],["2026-10-16",528.03],["2026-10-19",532.49],["2026-10-20",530.84],["2026-10-21",531.92],["2026-10-22",520.08],["2026-10-23",523.5],["2026-10-26",531.57],["2026-10-27",530.31],["2026-10-28",529.99],["2026-10-29",529.12],["2026-10-30",520.9],["2026-11-02",506.14],["2026-11-03",519.99],["2026-11-04",554.73],["2026-11-05",534.9],["2026-11-06",529.59],["2026-11-09",544.13],["2026-11-10",532.13],["2026-11-11",520.13],["2026-11-12",521.99],["2026-11-13",522.87],["2026-11-16",516.99],["2026-11-17",505.26],["2026-11-18",507.31],["2026-11-19",498.3],["2026-11-20",484.52],["2026-11-23",492.5],["2026-11-24",496.13],["2026-11-25",489.93],["2026-11-27",492.85],["2026-11-30",487.2],["2026-12-01",475.46],["2026-12-02",476.54],["2026-12-03",467.11],["2026-12-04",450.0],["2026-12-07",458.57],["2026-12-08",476.88],["2026-12-09",457.89],["2026-12-10",441.6],["2026-12-11",439.91],["2026-12-14",428.19],["2026-12-15",422.28],["2026-12-16",422.29],["2026-12-17",439.2],["2026-12-18",452.15],["2026-12-21",458.76],["2026-12-22",458.91],["2026-12-23",460.21],["2026-12-24",466.63]],"intraday":[["2026-12-18T09:30",443.56],["2026-12-18T09:35",444.31],["2026-12-18T09:40",446.48],["2026-12-18T09:45",446.76],["2026-12-18T09:50",446.69],["2026-12-18T09:55",445.2],["2026-12-18T10:00",444.84],["2026-12-18T10:05",445.25],["2026-12-18T10:10",446.55],["2026-12-18T10:15",447.79],["2026-12-18T10:20",448.47],["2026-12-18T10:25",448.77],["2026-12-18T10:30",447.49],["2026-12-18T10:35",447.92],["2026-12-18T10:40",447.63],["2026-12-18T10:45",448.41],["2026-12-18T10:50",449.11],["2026-12-18T10:55",449.57],["2026-12-18T11:00",449.89],["2026-12-18T11:05",450.14],["2026-12-18T11:10",450.95],["2026-12-18T11:15",450.26],["2026-12-18T11:20",450.3],["2026-12-18T11:25",449.96],["2026-12-18T11:30",450.14],["2026-12-18T11:35",450.25],["2026-12-18T11:40",450.05],["2026-12-18T11:45",449.89],["2026-12-18T11:50",450.34],["2026-12-18T11:55",449.51],["2026-12-18T12:00",449.66],["2026-12-18T12:05",448.67],["2026-12-18T12:10",449.46],["2026-12-18T12:15",449.32],["2026-12-18T12:20",450.06],["2026-12-18T12:25",450.1],["2026-12-18T12:30",449.95],["2026-12-18T12:35",449.21],["2026-12-18T12:40",448.9],["2026-12-18T12:45",448.41],["2026-12-18T12:50",448.14],["2026-12-18T12:55",448.27],["2026-12-18T13:00",448.54],["2026-12-18T13:05",448.23],["2026-12-18T13:10",447.87],["2026-12-18T13:15",448.26],["2026-12-18T13:20",448.05],["2026-12-18T13:25",447.97],["2026-12-18T13:30",448.17],["2026-12-18T13:35",448.38],["2026-12-18T13:40",449.23],["2026-12-18T13:45",449.46],["2026-12-18T13:50",449.66],["2026-12-18T13:55",449.5],["2026-12-18T14:00",450.19],["2026-12-18T14:05",450.7],["2026-12-18T14:10",450.61],["2026-12-18T14:15",450.96],["2026-12-18T14:20",450.58],["2026-12-18T14:25",451.41],["2026-12-18T14:30",451.29],["2026-12-18T14:35",451.99],["2026-12-18T14:40",451.87],["2026-12-18T14:45",452.08],["2026-12-18T14:50",452.55],["2026-12-18T14:55",453.19],["2026-12-18T15:00",453.15],["2026-12-18T15:05",453.05],["2026-12-18T15:10",453.06],["2026-12-18T15:15",452.78],["2026-12-18T15:20",452.64],["2026-12-18T15:25",452.96],["2026-12-18T15:30",452.82],["2026-12-18T15:35",452.74],["2026-12-18T15:40",452.74],["2026-12-18T15:45",452.7],["2026-12-18T15:50",452.12],["2026-12-18T15:55",452.74],["2026-12-21T09:30",462.37],["2026-12-21T09:35",460.43],["2026-12-21T09:40",461.73],["2026-12-21T09:45",460.77],["2026-12-21T09:50",463.14],["2026-12-21T09:55",461.96],["2026-12-21T10:00",462.87],["2026-12-21T10:05",463.55],["2026-12-21T10:10",463.89],["2026-12-21T10:15",465.15],["2026-12-21T10:20",465.09],["2026-12-21T10:25",464.82],["2026-12-21T10:30",464.79],["2026-12-21T10:35",463.69],["2026-12-21T10:40",464.38],["2026-12-21T10:45",464.32],["2026-12-21T10:50",464.95],["2026-12-21T10:55",465.26],["2026-12-21T11:00",465.41],["2026-12-21T11:05",465.17],["2026-12-21T11:10",464.89],["2026-12-21T11:15",464.34],["2026-12-21T11:20",464.64],["2026-12-21T11:25",465.27],["2026-12-21T11:30",464.57],["2026-12-21T11:35",464.55],["2026-12-21T11:40",463.72],["2026-12-21T11:45",462.83],["2026-12-21T11:50",462.04],["2026-12-21T11:55",461.52],["2026-12-21T12:00",461.62],["2026-12-21T12:05",461.31],["2026-12-21T12:10",461.17],["2026-12-21T12:15",460.95],["2026-12-21T12:20",461.25],["2026-12-21T12:25",461.15],["2026-12-21T12:30",461.25],["2026-12-21T12:35",461.65],["2026-12-21T12:40",461.75],["2026-12-21T12:45",462.0],["2026-12-21T12:50",462.33],["2026-12-21T12:55",461.9],["2026-12-21T13:00",461.47],["2026-12-21T13:05",461.3],["2026-12-21T13:10",460.69],["2026-12-21T13:15",460.4],["2026-12-21T13:20",460.1],["2026-12-21T13:25",459.86],["2026-12-21T13:30",459.58],["2026-12-21T13:35",459.38],["2026-12-21T13:40",459.76],["2026-12-21T13:45",459.75],["2026-12-21T13:50",459.85],["2026-12-21T13:55",459.46],["2026-12-21T14:00",459.87],["2026-12-21T14:05",460.12],["2026-12-21T14:10",459.95],["2026-12-21T14:15",459.58],["2026-12-21T14:20",459.62],["2026-12-21T14:25",459.25],["2026-12-21T14:30",458.95],["2026-12-21T14:35",458.98],["2026-12-21T14:40",458.54],["2026-12-21T14:45",458.36],["2026-12-21T14:50",458.47],["2026-12-21T14:55",459.08],["2026-12-21T15:00",459.51],["2026-12-21T15:05",459.82],["2026-12-21T15:10",460.04],["2026-12-21T15:15",459.27],["2026-12-21T15:20",459.49],["2026-12-21T15:25",459.45],["2026-12-21T15:30",459.09],["2026-12-21T15:35",458.92],["2026-12-21T15:40",459.21],["2026-12-21T15:45",458.83],["2026-12-21T15:50",458.8],["2026-12-21T15:55",458.82],["2026-12-22T09:30",457.09],["2026-12-22T09:35",457.46],["2026-12-22T09:40",460.57],["2026-12-22T09:45",458.74],["2026-12-22T09:50",459.64],["2026-12-22T09:55",459.84],["2026-12-22T10:00",459.5],["2026-12-22T10:05",459.39],["2026-12-22T10:10",460.97],["2026-12-22T10:15",461.39],["2026-12-22T10:20",461.85],["2026-12-22T10:25",461.7],["2026-12-22T10:30",461.38],["2026-12-22T10:35",460.15],["2026-12-22T10:40",460.13],["2026-12-22T10:45",459.53],["2026-12-22T10:50",459.24],["2026-12-22T10:55",458.68],["2026-12-22T11:00",458.17],["2026-12-22T11:05",457.85],["2026-12-22T11:10",457.33],["2026-12-22T11:15",457.23],["2026-12-22T11:20",456.98],["2026-12-22T11:25",457.17],["2026-12-22T11:30",456.79],["2026-12-22T11:35",456.97],["2026-12-22T11:40",456.84],["2026-12-22T11:45",456.7],["2026-12-22T11:50",456.79],["2026-12-22T11:55",456.77],["2026-12-22T12:00",455.66],["2026-12-22T12:05",456.01],["2026-12-22T12:10",455.91],["2026-12-22T12:15",455.71],["2026-12-22T12:20",455.87],["2026-12-22T12:25",456.09],["2026-12-22T12:30",456.23],["2026-12-22T12:35",456.08],["2026-12-22T12:40",456.52],["2026-12-22T12:45",456.56],["2026-12-22T12:50",456.5],["2026-12-22T12:55",456.56],["2026-12-22T13:00",456.93],["2026-12-22T13:05",457.12],["2026-12-22T13:10",457.65],["2026-12-22T13:15",457.43],["2026-12-22T13:20",457.81],["2026-12-22T13:25",458.13],["2026-12-22T13:30",458.21],["2026-12-22T13:35",458.3],["2026-12-22T13:40",459.0],["2026-12-22T13:45",458.84],["2026-12-22T13:50",458.63],["2026-12-22T13:55",457.99],["2026-12-22T14:00",458.15],["2026-12-22T14:05",457.79],["2026-12-22T14:10",457.72],["2026-12-22T14:15",457.69],["2026-12-22T14:20",457.51],["2026-12-22T14:25",457.4],["2026-12-22T14:30",457.6],["2026-12-22T14:35",457.66],["2026-12-22T14:40",457.59],["2026-12-22T14:45",457.55],["2026-12-22T14:50",456.97],["2026-12-22T14:55",456.95],["2026-12-22T15:00",457.01],["2026-12-22T15:05",457.01],["2026-12-22T15:10",456.75],["2026-12-22T15:15",456.91],["2026-12-22T15:20",457.04],["2026-12-22T15:25",457.32],["2026-12-22T15:30",457.18],["2026-12-22T15:35",457.54],["2026-12-22T15:40",457.62],["2026-12-22T15:45",457.36],["2026-12-22T15:50",458.29],["2026-12-22T15:55",458.9],["2026-12-23T09:30",457.03],["2026-12-23T09:35",457.93],["2026-12-23T09:40",460.17],["2026-12-23T09:45",459.11],["2026-12-23T09:50",458.9],["2026-12-23T09:55",459.38],["2026-12-23T10:00",458.26],["2026-12-23T10:05",457.31],["2026-12-23T10:10",456.69],["2026-12-23T10:15",455.19],["2026-12-23T10:20",454.75],["2026-12-23T10:25",455.0],["2026-12-23T10:30",456.11],["2026-12-23T10:35",455.55],["2026-12-23T10:40",456.45],["2026-12-23T10:45",456.61],["2026-12-23T10:50",456.02],["2026-12-23T10:55",455.48],["2026-12-23T11:00",455.94],["2026-12-23T11:05",456.08],["2026-12-23T11:10",456.19],["2026-12-23T11:15",456.88],["2026-12-23T11:20",456.86],["2026-12-23T11:25",457.26],["2026-12-23T11:30",457.23],["2026-12-23T11:35",457.61],["2026-12-23T11:40",457.87],["2026-12-23T11:45",457.7],["2026-12-23T11:50",457.26],["2026-12-23T11:55",457.2],["2026-12-23T12:00",457.86],["2026-12-23T12:05",457.8],["2026-12-23T12:10",457.66],["2026-12-23T12:15",457.36],["2026-12-23T12:20",457.7],["2026-12-23T12:25",457.44],["2026-12-23T12:30",457.42],["2026-12-23T12:35",457.93],["2026-12-23T12:40",458.15],["2026-12-23T12:45",458.42],["2026-12-23T12:50",458.1],["2026-12-23T12:55",458.0],["2026-12-23T13:00",458.11],["2026-12-23T13:05",458.34],["2026-12-23T13:10",458.57],["2026-12-23T13:15",458.56],["2026-12-23T13:20",458.52],["2026-12-23T13:25",458.61],["2026-12-23T13:30",458.58],["2026-12-23T13:35",458.42],["2026-12-23T13:40",458.39],["2026-12-23T13:45",458.78],["2026-12-23T13:50",458.62],["2026-12-23T13:55",458.75],["2026-12-23T14:00",458.85],["2026-12-23T14:05",458.89],["2026-12-23T14:10",458.71],["2026-12-23T14:15",458.7],["2026-12-23T14:20",458.6],["2026-12-23T14:25",458.96],["2026-12-23T14:30",458.82],["2026-12-23T14:35",458.89],["2026-12-23T14:40",459.0],["2026-12-23T14:45",458.8],["2026-12-23T14:50",458.8],["2026-12-23T14:55",459.02],["2026-12-23T15:00",458.98],["2026-12-23T15:05",459.2],["2026-12-23T15:10",459.29],["2026-12-23T15:15",459.21],["2026-12-23T15:20",459.24],["2026-12-23T15:25",458.93],["2026-12-23T15:30",459.01],["2026-12-23T15:35",459.1],["2026-12-23T15:40",458.71],["2026-12-23T15:45",459.45],["2026-12-23T15:50",460.14],["2026-12-23T15:55",460.1],["2026-12-24T09:30",464.44],["2026-12-24T09:35",464.12],["2026-12-24T09:40",464.68],["2026-12-24T09:45",463.65],["2026-12-24T09:50",464.0],["2026-12-24T09:55",462.85],["2026-12-24T10:00",463.06],["2026-12-24T10:05",463.46],["2026-12-24T10:10",463.83],["2026-12-24T10:15",463.38],["2026-12-24T10:20",463.14],["2026-12-24T10:25",463.89],["2026-12-24T10:30",464.28],["2026-12-24T10:35",464.04],["2026-12-24T10:40",464.43],["2026-12-24T10:45",464.21],["2026-12-24T10:50",463.88],["2026-12-24T10:55",463.81],["2026-12-24T11:00",463.82],["2026-12-24T11:05",463.78],["2026-12-24T11:10",463.7],["2026-12-24T11:15",463.26],["2026-12-24T11:20",463.86],["2026-12-24T11:25",463.83],["2026-12-24T11:30",463.73],["2026-12-24T11:35",464.29],["2026-12-24T11:40",464.05],["2026-12-24T11:45",464.39],["2026-12-24T11:50",464.45],["2026-12-24T11:55",464.28],["2026-12-24T12:00",464.63],["2026-12-24T12:05",464.56],["2026-12-24T12:10",463.73],["2026-12-24T12:15",464.18],["2026-12-24T12:20",464.11],["2026-12-24T12:25",463.93],["2026-12-24T12:30",463.88],["2026-12-24T12:35",463.73],["2026-12-24T12:40",464.39],["2026-12-24T12:45",464.64],["2026-12-24T12:50",465.38],["2026-12-24T12:55",466.81]]}</script><script>
+(function(){
+ var root=document.currentScript.closest('.pchart'); if(!root||root.__pc)return; root.__pc=1;
+ var data=JSON.parse(root.querySelector('.pcdata').textContent);
+ var daily=data.daily||[], intraday=data.intraday||[];
+ var svg=root.querySelector('.pcsvg'), tip=root.querySelector('.pctip');
+ var elP=root.querySelector('.pcprice'), elC=root.querySelector('.pcchg'), elD=root.querySelector('.pcdate');
+ var line=root.querySelector('.pcline'), area=root.querySelector('.pcarea');
+ var cross=root.querySelector('.pccross'), dot=root.querySelector('.pcdot'), sel=root.querySelector('.pcsel');
+ var hiT=root.querySelector('.pchi'), loT=root.querySelector('.pclo');
+ var VW=1000,VH=240,PADL=6,PADR=56,PADT=10,PADB=20,G='#41d18f',R='#f2616b';
+ var cur=[],xs=[],ys=[],color=G,drag=null,curH='1Y',hovering=false;
+ function sliceFor(h){
+  if(h==='1D'){ if(!intraday.length)return[]; var d=intraday[intraday.length-1][0].slice(0,10); return intraday.filter(function(p){return p[0].slice(0,10)===d;}); }
+  if(h==='5D')return intraday.slice();
+  if(!daily.length)return[];
+  var end=new Date(daily[daily.length-1][0]).getTime(), from;
+  if(h==='1M')from=end-31*864e5; else if(h==='6M')from=end-183*864e5;
+  else if(h==='1Y')from=end-365*864e5; else if(h==='5Y')from=end-5*365*864e5;
+  else if(h==='YTD')from=Date.UTC(new Date(daily[daily.length-1][0]).getUTCFullYear(),0,1);
+  else return daily.slice();
+  return daily.filter(function(p){return new Date(p[0]).getTime()>=from;});
+ }
+ function fp(v){return '$'+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+ function fa(v){return v>=1000?'$'+(v/1000).toFixed(1)+'k':'$'+v.toFixed(v<10?2:0);}
+ function fl(s){return s.indexOf('T')>-1?s.replace('T',' '):s;}
+ function X(i,N){return PADL+(VW-PADL-PADR)*i/(N>1?N-1:1);}
+ var loV,hiV,Yf;
+ function draw(h){
+  curH=h; cur=sliceFor(h);
+  root.querySelectorAll('.pcb').forEach(function(b){b.classList.toggle('on',b.dataset.h===h);});
+  clearSel(); drag=null;
+  if(cur.length<2){line.setAttribute('d','');area.setAttribute('d','');elP.textContent='—';elC.textContent='';return;}
+  var N=cur.length; loV=Infinity; hiV=-Infinity;
+  for(var i=0;i<N;i++){var c=cur[i][1]; if(c<loV)loV=c; if(c>hiV)hiV=c;}
+  var rLo=loV,rHi=hiV; if(hiV===loV)hiV=loV+1; var pad=(hiV-loV)*0.08, lo=loV-pad, hi=hiV+pad;
+  Yf=function(c){return PADT+(VH-PADT-PADB)*(1-(c-lo)/(hi-lo));};
+  xs=[];ys=[]; var d='';
+  for(var i=0;i<N;i++){var x=X(i,N),y=Yf(cur[i][1]); xs.push(x);ys.push(y); d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';}
+  var a=d+'L'+X(N-1,N).toFixed(1)+' '+(VH-PADB)+' L'+X(0,N).toFixed(1)+' '+(VH-PADB)+' Z';
+  color=cur[N-1][1]>=cur[0][1]?G:R;
+  line.setAttribute('d',d); line.setAttribute('stroke',color);
+  area.setAttribute('d',a); area.setAttribute('fill',color);
+  hiT.textContent=fa(rHi); hiT.setAttribute('y',Yf(rHi)+3);
+  loT.textContent=fa(rLo); loT.setAttribute('y',Yf(rLo)+3);
+  setHeader(0,N-1);
+ }
+ function setHeader(i,j){
+  var a=cur[i][1], b=cur[j][1], ab=b-a, pc=a?(b/a-1)*100:0, up=ab>=0;
+  elP.textContent=fp(b);
+  elC.textContent=(up?'+':'-')+'$'+Math.abs(ab).toFixed(2)+' ('+(up?'+':'')+pc.toFixed(2)+'%)';
+  elC.className='pcchg '+(up?'up':'dn');
+  elD.textContent=' · '+(i===0&&j===cur.length-1?curH:(fl(cur[i][0])+' → '+fl(cur[j][0])));
+ }
+ function idxAt(clientX){
+  var r=svg.getBoundingClientRect(), vx=(clientX-r.left)/r.width*VW, t=(vx-PADL)/(VW-PADL-PADR);
+  return Math.max(0,Math.min(cur.length-1,Math.round(t*(cur.length-1))));
+ }
+ function hover(i){
+  cross.style.display='';dot.style.display='';
+  cross.setAttribute('x1',xs[i]);cross.setAttribute('x2',xs[i]);cross.setAttribute('y1',PADT);cross.setAttribute('y2',VH-PADB);
+  dot.setAttribute('cx',xs[i]);dot.setAttribute('cy',ys[i]);dot.setAttribute('fill',color);
+  var r=svg.getBoundingClientRect(), px=xs[i]/VW*r.width;
+  tip.style.display='block'; tip.innerHTML='<b>'+fp(cur[i][1])+'</b><br><span class="pctd">'+fl(cur[i][0])+'</span>';
+  var tw=tip.offsetWidth; tip.style.left=Math.max(0,Math.min(r.width-tw,px-tw/2))+'px';
+ }
+ function drawSel(a,b){var x1=xs[Math.min(a,b)],x2=xs[Math.max(a,b)]; sel.style.display=''; sel.setAttribute('x',x1); sel.setAttribute('width',Math.max(1,x2-x1)); sel.setAttribute('y',PADT); sel.setAttribute('height',VH-PADT-PADB);}
+ function clearSel(){sel.style.display='none';}
+ function setHeaderLive(price){
+  if(price==null||!cur.length)return; var a=cur[0][1],ab=price-a,pc=a?(price/a-1)*100:0,up=ab>=0;
+  elP.textContent=fp(price); elC.textContent=(up?'+':'-')+'$'+Math.abs(ab).toFixed(2)+' ('+(up?'+':'')+pc.toFixed(2)+'%)';
+  elC.className='pcchg '+(up?'up':'dn'); elD.textContent=' · '+curH;
+ }
+ svg.addEventListener('mousemove',function(e){ if(cur.length<2)return; hovering=true; var i=idxAt(e.clientX); hover(i);
+  if(drag!==null){drawSel(drag,i); setHeader(Math.min(drag,i),Math.max(drag,i));} else {setHeader(0,i);} });
+ svg.addEventListener('mouseleave',function(){ hovering=false; cross.style.display='none';dot.style.display='none';tip.style.display='none';
+  if(drag===null)setHeader(0,cur.length-1); });
+ svg.addEventListener('mousedown',function(e){ if(cur.length<2)return; drag=idxAt(e.clientX); e.preventDefault(); });
+ window.addEventListener('mouseup',function(e){ if(drag===null)return; var i=idxAt(e.clientX);
+  if(Math.abs(i-drag)<2){clearSel(); setHeader(0,cur.length-1);} drag=null; });
+ root.querySelectorAll('.pcb').forEach(function(b){ b.addEventListener('click',function(){ draw(b.dataset.h); }); });
+ if(!intraday.length) root.querySelectorAll('.pcb').forEach(function(b){ if(b.dataset.h==='1D'||b.dataset.h==='5D'){b.disabled=true;b.style.opacity=.35;} });
+ draw('1Y');
+ // Live: the global poller calls __pcLive with the current price every ~15s.
+ window.__LIVE_T=data.ticker;
+ window.__pcLive=function(price,chg){
+  if(drag!==null||hovering)return;
+  if(curH==='1D'||curH==='5D'){
+   fetch(__R+'api/intraday/'+encodeURIComponent(data.ticker)+'.json').then(function(r){return r.json();}).then(function(j){
+    if(j.intraday&&j.intraday.length&&drag===null&&!hovering){intraday=j.intraday;draw(curH);} }).catch(function(){});
+  } else { setHeaderLive(price); }
+ };
+})();
+</script></div><div class="stat" style="margin-bottom:10px"><div class="b"><div class="l">Price</div><div class="v">$466.63</div></div><div class="b"><div class="l">Market cap</div><div class="v">$3465.3B</div></div><div class="b"><div class="l">Beta</div><div class="v">1.06</div></div><div class="b"><div class="l">Short % float</div><div class="v">1.1%</div></div><div class="b"><div class="l">Days to cover</div><div class="v">2.7</div></div><div class="b"><div class="l">Put / call</div><div class="v">0.63</div></div><div class="b"><div class="l">Near IV</div><div class="v">16.8%</div></div><div class="b"><div class="l">30d real vol</div><div class="v">37.4%</div></div><div class="b"><div class="l">To earnings</div><div class="v" style="font-size:15px">32d</div></div></div><div class="tkbox" style="margin-top:4px"><p class="muted" style="font-size:12px;margin:0 0 6px"><b>Put/call 0.63</b>: call-heavy (bullish / speculative lean). Total put volume over call volume; ~1 is neutral, below ~0.7 is call-skewed, above ~1.2 leans defensive.</p><p class="muted" style="font-size:12px;margin:0 0 6px"><b>Near-term IV 16.8%</b> vs 30-day realized 37.4% (0.45x): cheap versus realized.</p><p class="muted" style="font-size:12px;margin:0 0 6px"><b>Short interest 1.1% of float</b> (negligible), 2.7 days to cover.</p><p class="muted" style="font-size:12px;margin:0 0 6px"><b>Earnings</b>: in 32 days (2027-01-27)</p></div></div></div><div class="panel"><div class="ph"><h2>Our estimate</h2></div><div class="pb"><p class="muted">Our EPS and implied value are withheld: last run used an earlier estimate model. The rest of the page still applies.</p></div></div><div class="panel"><div class="ph"><h2>Market multiples</h2></div><div class="pb"><p class="muted" style="font-size:11px;margin:10px 0 4px">Market multiples (yfinance snapshot; forward EBITDA estimated from consensus revenue × TTM margin)</p><table class="kv"><tr><td class=k>Market cap</td><td>$3.47T</td></tr><tr><td class=k>Enterprise value</td><td>$3.53T</td></tr><tr><td class=k>Net debt</td><td>$69B</td></tr><tr><td class=k>Headline multiple</td><td>17.2x  (EV/EBITDA (TTM))</td></tr><tr><td class=k>EV/EBITDA (TTM)</td><td>17.2x</td></tr><tr><td class=k>Fwd P/E</td><td>19.3x</td></tr><tr><td class=k>Avg price target</td><td>$635.32  ($440.0–$870.0)</td></tr><tr><td class=k>Analyst rating</td><td>strong_buy · 54 analysts</td></tr><tr><td class=k>Sector</td><td>Technology</td></tr></table></div></div><div class="panel col1"><div class="ph"><h2>Estimates vs consensus</h2><span class="src"><a href="../../../fn/consensus/q-ticker-MSFT/index.html">research/consensus_loader.py ↗</a></span></div><div class="pb"><span class="empty">no consensus loaded</span></div></div><div class="panel col1"><div class="ph"><h2>Financial trajectory</h2><span class="src"><a href="../../../fn/quarterly_financials/q-ticker-MSFT/index.html">research/quarterly_financials_loader.py ↗</a></span></div><div class="pb"><svg viewBox="0 0 760 300" width="100%" role="img" aria-label="Revenue bars and EPS line by quarter" style="display:block"><line x1="60" y1="38.0" x2="706" y2="38.0" stroke="var(--bd)" opacity=".55"/><text x="53" y="41.0" text-anchor="end" fill="var(--ac)" font-size="9.5">$104B</text><text x="713" y="41.0" fill="var(--gd)" font-size="9.5">$1.12</text><line x1="60" y1="91.0" x2="706" y2="91.0" stroke="var(--bd)" opacity=".55"/><text x="53" y="94.0" text-anchor="end" fill="var(--ac)" font-size="9.5">$78B</text><text x="713" y="94.0" fill="var(--gd)" font-size="9.5">$0.84</text><line x1="60" y1="144.0" x2="706" y2="144.0" stroke="var(--bd)" opacity=".55"/><text x="53" y="147.0" text-anchor="end" fill="var(--ac)" font-size="9.5">$52B</text><text x="713" y="147.0" fill="var(--gd)" font-size="9.5">$0.56</text><line x1="60" y1="197.0" x2="706" y2="197.0" stroke="var(--bd)" opacity=".55"/><text x="53" y="200.0" text-anchor="end" fill="var(--ac)" font-size="9.5">$26B</text><text x="713" y="200.0" fill="var(--gd)" font-size="9.5">$0.28</text><line x1="60" y1="250.0" x2="706" y2="250.0" stroke="var(--bd)" opacity=".55"/><text x="53" y="253.0" text-anchor="end" fill="var(--ac)" font-size="9.5">$0</text><text x="713" y="253.0" fill="var(--gd)" font-size="9.5">$0.00</text><rect x="87.1" y="94.8" width="74.9" height="155.2" rx="2" fill="var(--ac)" opacity=".38"><title>Q2 2025  revenue $76,441M</title></rect><rect x="216.3" y="92.3" width="74.9" height="157.7" rx="2" fill="var(--ac)" opacity=".38"><title>Q3 2025  revenue $77,673M</title></rect><rect x="345.5" y="85.0" width="74.9" height="165.0" rx="2" fill="var(--ac)" opacity=".38"><title>Q4 2025  revenue $81,273M</title></rect><rect x="474.7" y="81.7" width="74.9" height="168.3" rx="2" fill="var(--ac)" opacity=".38"><title>Q1 2026  revenue $82,886M</title></rect><rect x="603.9" y="67.2" width="74.9" height="182.8" rx="2" fill="var(--ac)" opacity=".38"><title>Q2 2026  revenue $90,007M</title></rect><polyline points="" fill="none" stroke="var(--gd)" stroke-width="2"/><text x="124.6" y="270.0" text-anchor="middle" fill="var(--mut)" font-size="9">Q2&#8217;25</text><text x="253.8" y="270.0" text-anchor="middle" fill="var(--mut)" font-size="9">Q3&#8217;25</text><text x="383.0" y="270.0" text-anchor="middle" fill="var(--mut)" font-size="9">Q4&#8217;25</text><text x="512.2" y="270.0" text-anchor="middle" fill="var(--mut)" font-size="9">Q1&#8217;26</text><text x="641.4" y="63.2" text-anchor="middle" fill="var(--gd)" font-size="8.5">+18%</text><text x="641.4" y="270.0" text-anchor="middle" fill="var(--mut)" font-size="9">Q2&#8217;26</text><rect x="60" y="13" width="11" height="11" rx="2" fill="var(--ac)" opacity=".5"/><text x="76" y="23" fill="var(--mut)" font-size="11">Revenue ($, left)</text><circle cx="198" cy="19" r="4" fill="var(--gd)"/><text x="207" y="23" fill="var(--mut)" font-size="11">Adj EPS ($, right)</text><text x="308" y="23" fill="var(--dim)" font-size="10">labels = YoY rev growth</text></svg><p style="font-size:12px;margin:8px 0 2px">rev <span class="up">+17.7% YoY</span>  ·  <span class="dim">+8.6% QoQ</span>  ·  op margin <span class="up">+0.2pp YoY</span></p><p class="muted" style="font-size:11px;margin:4px 0 0">Bars = revenue ($M), line = EPS. Hover any quarter for values. 5 quarters.</p></div></div><div class="panel col1"><div class="ph"><h2>Insiders (Form 4)</h2><span class="src"><a href="../../../fn/filing_form4/q-ticker-MSFT/index.html">ingestion/loaders/edgar_form4_loader.py ↗</a></span></div><div class="pb"><div class="stat" style="margin-bottom:10px"><div class="b"><div class="l">Sellers</div><div class="v">4</div></div><div class="b"><div class="l">Buyers</div><div class="v">0</div></div><div class="b"><div class="l">Sold 180d</div><div class="v">$82.0M</div></div><div class="b"><div class="l">Bought 180d</div><div class="v">$0.0M</div></div></div><table><thead><tr><th>Insider</th><th>Role</th><th>Latest trade</th><th>Side</th><th class='num'>Trade</th><th class='num'>Est. net worth</th><th>% of NW</th><th class='num'>Avg px</th></tr></thead><tbody><tr><td>Nadella Satya</td><td class='dim'>Chief Executive Officer,</td><td class='dim'>2026-09-01</td><td class='dn'>SELL</td><td class='num'>$43.39M</td><td class='num'>$283.6M <sup class="dim">f</sup></td><td><div class='pctbar'><span class='pt'><i style='width:15%;background:var(--rd)'></i></span><b>15.3%</b></div></td><td class='num dim'>$501.46</td></tr><tr><td>Hood Amy</td><td class='dim'>EVP, Chief Financial Off</td><td class='dim'>2026-11-09</td><td class='dn'>SELL</td><td class='num'>$28.73M</td><td class='num'>$315.0M <sup class="dim">f</sup></td><td><div class='pctbar'><span class='pt'><i style='width:9%;background:var(--rd)'></i></span><b>9.1%</b></div></td><td class='num dim'>$510.37</td></tr><tr><td>Numoto Takeshi</td><td class='dim'>EVP, Chief Marketing Off</td><td class='dim'>2026-11-10</td><td class='dn'>SELL</td><td class='num'>$5.04M</td><td class='num'>$33.9M <sup class="dim">f</sup></td><td><div class='pctbar'><span class='pt'><i style='width:15%;background:var(--rd)'></i></span><b>14.9%</b></div></td><td class='num dim'>$514.07</td></tr><tr><td>Althoff Judson</td><td class='dim'>EVP, Chief Commercial Of</td><td class='dim'>2026-08-05</td><td class='dn'>SELL</td><td class='num'>$4.88M</td><td class='num'>$73.8M <sup class="dim">f</sup></td><td><div class='pctbar'><span class='pt'><i style='width:7%;background:var(--rd)'></i></span><b>6.6%</b></div></td><td class='num dim'>$487.89</td></tr></tbody></table><p class="muted" style="font-size:11px;margin:9px 0 0">Net worth is the best deterministic floor available: the pipeline's SEC-aggregated disclosed equity across every company the insider files Form 4s for (<sup style="color:var(--gd)">s</sup>), upgraded to their latest SC 13D/G stake when that is larger (<sup style="color:#9b8cff">d</sup>) — the Form 4 crawl only sees the share class the insider trades, so a founder's Class B / holding-company position shows up only in 13D/13G. Both can miss old untraded stakes and never see private wealth. A curated third-party estimate overrides where on file (<sup style="color:var(--ac)">w</sup>); otherwise it falls back to their stake in this company (<sup class="dim">f</sup>). Hover any figure for its breakdown. RSU vests / tax withholdings excluded; 180-day window.</p></div></div><div class="panel col1"><div class="ph"><h2>Bond health</h2><span class="src"><a href="../../../fn/bond_health/q-ticker-MSFT/index.html">research/bond_health.py ↗</a></span></div><div class="pb"><details style="margin-bottom:10px"><summary>what is this?</summary><p class="muted" style="font-size:12px;margin:6px 0 0">A credit-market early-warning check. Bondholders get paid before shareholders, so the credit market often senses trouble (or comfort) before the stock does. We look at (1) the company's own bonds and whether their spreads are widening, and (2) the broad corporate-bond tape (are investors net buying or selling credit, i.e. risk-on vs risk-off). Spreads blowing out while the stock holds up is a warning; a calm credit tape is reassuring.</p></details><div class="tkbox"><span class="tklbl">Takeaway</span> Neutral - nothing alarming in the credit picture.<p class="muted" style="font-size:12px;margin:6px 0 0">Per-bond market pricing is not available on the free FINRA tier, so this issuer&#x27;s own spread moves cannot be tracked directly this run. The broad credit tape is risk-off right now (investment-grade investors net selling, high-yield net buying). No credit-vs-equity divergence flag: the bond market is not signaling stress the stock has missed.</p></div><div class="stat" style="margin-bottom:10px"><div class="b"><div class="l">LT debt</div><div class="v">$0M</div></div><div class="b"><div class="l">Series</div><div class="v">0</div></div><div class="b"><div class="l">Avg coupon</div><div class="v">-</div></div><div class="b"><div class="l">Next maturity</div><div class="v" style="font-size:14px">-</div></div><div class="b"><div class="l">Credit tape</div><div class="v" style="font-size:14px">risk-off</div></div></div><table><thead><tr><th>Series</th><th class='num'>Coupon</th><th class='num'>Par</th><th class='num'>Maturity</th><th>Callable</th><th class='num'>Price</th></tr></thead><tbody></tbody></table></div></div><div class="panel col1"><div class="ph"><h2>Thesis &amp; brief</h2><span class="src"><a href="../../../fn/research_brief/q-ticker-MSFT/index.html">research/deep_research.py ↗</a></span></div><div class="pb"><h2 style="font-size:12px;color:var(--mut);margin:10px 0 3px">Key debate</h2><pre class="prose">The key debate centers on whether Microsoft can maintain its high growth rates in Azure amid increasing competition from AWS and Google Cloud, while sustaining margin expansion despite heavy AI infrastructure investments.</pre></div></div><div class="panel col1"><div class="ph"><h2>Data &amp; ingestion</h2></div><div class="pb"><a class="tag dim" href="../../../fn/peer_comps/q-ticker-MSFT/index.html">Peer comps</a> <a class="tag " href="../../../fn/bond_health/q-ticker-MSFT/index.html">Bond health</a> <a class="tag dim" href="../../../fn/social_topic_analysis/q-ticker-MSFT/index.html">Social topics + silence</a> <a class="tag dim" href="../../../fn/crowding_assessment/q-ticker-MSFT/index.html">13F crowding</a> <a class="tag dim" href="../../../fn/filing_13d/q-ticker-MSFT/index.html">13D / 13G</a> <a class="tag " href="../../../fn/news/q-ticker-MSFT/index.html">News + sentiment</a> <a class="tag dim" href="../../../fn/stocktwits/q-ticker-MSFT/index.html">StockTwits stream</a> <a class="tag dim" href="../../../fn/guidance_bundle/q-ticker-MSFT/index.html">Guidance</a> <a class="tag " href="../../../fn/market_overlay/q-ticker-MSFT/index.html">Market overlay</a> <a class="tag dim" href="../../../fn/bear_research/q-ticker-MSFT/index.html">Short-seller reports</a><p class="muted" style="font-size:11px;margin:8px 0 0">Click any to inspect that function's raw output for MSFT.</p></div></div></div><details style="margin-top:14px"><summary>Full result JSON</summary><pre class="j">{
+  &quot;ticker&quot;: &quot;MSFT&quot;,
+  &quot;name&quot;: &quot;MSFT&quot;,
+  &quot;extraction_method&quot;: &quot;claude_api&quot;,
+  &quot;extraction_count&quot;: 4,
+  &quot;extraction_confidence&quot;: 0.5,
+  &quot;extraction_grade&quot;: &quot;C&quot;,
+  &quot;evidence_source&quot;: &quot;polygon&quot;,
+  &quot;schema&quot;: &quot;software&quot;,
+  &quot;schema_label&quot;: &quot;SaaS / subscription software company (e.g. CRM, DD&quot;,
+  &quot;schema_fit&quot;: &quot;strong&quot;,
+  &quot;schema_confidence&quot;: 0.8,
+  &quot;schema_grade&quot;: &quot;PASS&quot;,
+  &quot;schema_risk&quot;: &quot;Microsoft&#x27;s business model is fundamentally subscription-based SaaS with recurring revenue streams f&quot;,
+  &quot;pre_eps&quot;: 10.09,
+  &quot;post_eps&quot;: 9.06,
+  &quot;pre_revenue&quot;: 322574.0,
+  &quot;post_revenue&quot;: 304261.9,
+  &quot;pre_ebit_margin&quot;: 29.9,
+  &quot;post_ebit_margin&quot;: 28.6,
+  &quot;estimate_grade&quot;: &quot;PASS&quot;,
+  &quot;drivers&quot;: {
+    &quot;customer_retention_and_expansion&quot;: {
+      &quot;value&quot;: 104.0,
+      &quot;components&quot;: {
+        &quot;total_net_retention&quot;: {
+          &quot;value&quot;: 104.0,
+          &quot;confidence&quot;: 0.7
+        }
+      }
+    },
+    &quot;new_customer_acquisition&quot;: {
+      &quot;value&quot;: 4.0,
+      &quot;components&quot;: {
+        &quot;new_arr_contribution&quot;: {
+          &quot;value&quot;: 4.0,
+          &quot;confidence&quot;: 0.65
+        }
+      }
+    }
+  },
+  &quot;sensitivities&quot;: [
+    {
+      &quot;driver&quot;: &quot;new_customer_acquisition&quot;,
+      &quot;component&quot;: &quot;new_arr_contribution&quot;,
+      &quot;current_value&quot;: 6.5,
+      &quot;unit&quot;: &quot;pct&quot;,
+      &quot;perturbation&quot;: 1.0,
+      &quot;perturbation_label&quot;: &quot;1pct&quot;,
+      &quot;eps_impact&quot;: 0.16,
+      &quot;eps_per_unit&quot;: 0.16,
+      &quot;revenue_impact_m&quot;: 2817.2,
+      &quot;margin_impact_pp&quot;: 0.1,
+      &quot;confidence&quot;: 0.65,
+      &quot;exposure&quot;: 0.056
+    },
+    {
+      &quot;driver&quot;: &quot;customer_retention_and_expansion&quot;,
+      &quot;component&quot;: &quot;total_net_retention&quot;,
+      &quot;current_value&quot;: 108.0,
+      &quot;unit&quot;: &quot;pct&quot;,
+      &quot;perturbation&quot;: 1.0,
+      &quot;perturbation_label&quot;: &quot;1pct&quot;,
+      &quot;eps_impact&quot;: 0.16,
+      &quot;eps_per_unit&quot;: 0.16,
+      &quot;revenue_impact_m&quot;: 2817.2,
+      &quot;margin_impact_pp&quot;: 0.1,
+      &quot;confidence&quot;: 0.7,
+      &quot;exposure&quot;: 0.048
+    }
+  ],
+  &quot;traces&quot;: [
+    {
+      &quot;component&quot;: &quot;total_net_retention&quot;,
+      &quot;component_before&quot;: 108.0,
+      &quot;component_after&quot;: 104.0,
+      &quot;driver&quot;: &quot;customer_retention_and_expansion&quot;,
+      &quot;driver_before&quot;: 108.0,
+      &quot;driver_after&quot;: 104.0,
+      &quot;pre_outputs&quot;: {
+        &quot;revenue_m&quot;: 322574.0,
+        &quot;retained_revenue_m&quot;: 304261.9,
+        &quot;new_bookings_revenue_m&quot;: 18312.1,
+        &quot;cogs_pct&quot;: 30.7,
+        &quot;cogs_m&quot;: 98900.5,
+        &quot;sales_marketing_pct&quot;: 24.2,
+        &quot;sales_marketing_m&quot;: 78063.6,
+        &quot;research_dev_pct&quot;: 10.8,
+        &quot;research_dev_m&quot;: 34922.5,
+        &quot;general_admin_pct&quot;: 4.5,
+        &quot;general_admin_m&quot;: 14376.4,
+        &quot;gross_profit_m&quot;: 223673.5,
+        &quot;gross_margin_pct&quot;: 69.3,
+        &quot;stock_comp_m&quot;: 0.0,
+        &quot;da_m&quot;: 0.0,
+        &quot;ebit_m&quot;: 96311.0,
+        &quot;ebit_margin_pct&quot;: 29.9,
+        &quot;net_income_m&quot;: 75321.8,
+        &quot;eps&quot;: 10.09
+      },
+      &quot;post_outputs&quot;: {
+        &quot;revenue_m&quot;: 311305.0,
+        &quot;retained_revenue_m&quot;: 292993.0,
+        &quot;new_bookings_revenue_m&quot;: 18312.1,
+        &quot;cogs_pct&quot;: 30.9,
+        &quot;cogs_m&quot;: 96059.6,
+        &quot;sales_marketing_pct&quot;: 24.4,
+        &quot;sales_marketing_m&quot;: 76074.6,
+        &quot;research_dev_pct&quot;: 11.0,
+        &quot;research_dev_m&quot;: 34381.6,
+        &quot;general_admin_pct&quot;: 4.6,
+        &quot;general_admin_m&quot;: 14218.6,
+        &quot;gross_profit_m&quot;: 215245.4,
+        &quot;gross_margin_pct&quot;: 69.1,
+        &quot;stock_comp_m&quot;: 0.0,
+        &quot;da_m&quot;: 0.0,
+        &quot;ebit_m&quot;: 90570.6,
+        &quot;ebit_margin_pct&quot;: 29.1,
+        &quot;net_income_m&quot;: 70591.8,
+        &quot;eps&quot;: 9.46
+      },
+      &quot;deltas&quot;: {
+        &quot;revenue_m&quot;: -11269.0,
+        &quot;retained_revenue_m&quot;: -11268.9,
+        &quot;cogs_pct&quot;: 0.2,
+        &quot;cogs_m&quot;: -2840.9,
+        &quot;sales_marketing_pct&quot;: 0.2,
+        &quot;sales_marketing_m&quot;: -1989.0,
+        &quot;research_dev_pct&quot;: 0.2,
+        &quot;research_dev_m&quot;: -540.9,
+        &quot;general_admin_pct&quot;: 0.1,
+        &quot;general_admin_m&quot;: -157.8,
+        &quot;gross_profit_m&quot;: -8428.1,
+        &quot;gross_margin_pct&quot;: -0.2,
+        &quot;ebit_m&quot;: -5740.4,
+        &quot;ebit_margin_pct&quot;: -0.8,
+        &quot;net_income_m&quot;: -4730.0,
+        &quot;eps&quot;: -0.63
+      },
+      &quot;chain&quot;: &quot;total_net_retention: +108.0% -&gt; +104.0% -&gt; customer_retention_and_expansion: +108.0% -&gt; +104.0% -&gt; revenue: -11,269.0M -&gt; EBIT margin: -0.8pp -&gt; EPS: $-0.63&quot;,
+      &quot;reason&quot;: &quot;Economic downturn causes enterprises to optimize software spending, reducing seat expansion and feature upgrades while some customers downgrade plans&quot;
+    },
+    {
+      &quot;component&quot;: &quot;new_arr_contribution&quot;,
+      &quot;component_before&quot;: 6.5,
+      &quot;component_after&quot;: 4.0,
+      &quot;driver&quot;: &quot;new_customer_acquisition&quot;,
+      &quot;driver_before&quot;: 6.5,
+      &quot;driver_after&quot;: 4.0,
+      &quot;pre_outputs&quot;: {
+        &quot;revenue_m&quot;: 311305.0,
+        &quot;retained_revenue_m&quot;: 292993.0,
+        &quot;new_bookings_revenue_m&quot;: 18312.1,
+        &quot;cogs_pct&quot;: 30.9,
+        &quot;cogs_m&quot;: 96059.6,
+        &quot;sales_marketing_pct&quot;: 24.4,
+        &quot;sales_marketing_m&quot;: 76074.6,
+        &quot;research_dev_pct&quot;: 11.0,
+        &quot;research_dev_m&quot;: 34381.6,
+        &quot;general_admin_pct&quot;: 4.6,
+        &quot;general_admin_m&quot;: 14218.6,
+        &quot;gross_profit_m&quot;: 215245.4,
+        &quot;gross_margin_pct&quot;: 69.1,
+        &quot;stock_comp_m&quot;: 0.0,
+        &quot;da_m&quot;: 0.0,
+        &quot;ebit_m&quot;: 90570.6,
+        &quot;ebit_margin_pct&quot;: 29.1,
+        &quot;net_income_m&quot;: 70591.8,
+        &quot;eps&quot;: 9.46
+      },
+      &quot;post_outputs&quot;: {
+        &quot;revenue_m&quot;: 304261.9,
+        &quot;retained_revenue_m&quot;: 292993.0,
+        &quot;new_bookings_revenue_m&quot;: 11269.0,
+        &quot;cogs_pct&quot;: 31.0,
+        &quot;cogs_m&quot;: 94284.0,
+        &quot;sales_marketing_pct&quot;: 24.6,
+        &quot;sales_marketing_m&quot;: 74831.5,
+        &quot;research_dev_pct&quot;: 11.2,
+        &quot;research_dev_m&quot;: 34043.5,
+        &quot;general_admin_pct&quot;: 4.6,
+        &quot;general_admin_m&quot;: 14120.0,
+        &quot;gross_profit_m&quot;: 209977.9,
+        &quot;gross_margin_pct&quot;: 69.0,
+        &quot;stock_comp_m&quot;: 0.0,
+        &quot;da_m&quot;: 0.0,
+        &quot;ebit_m&quot;: 86982.8,
+        &quot;ebit_margin_pct&quot;: 28.6,
+        &quot;net_income_m&quot;: 67635.4,
+        &quot;eps&quot;: 9.06
+      },
+      &quot;deltas&quot;: {
+        &quot;revenue_m&quot;: -7043.1,
+        &quot;new_bookings_revenue_m&quot;: -7043.1,
+        &quot;cogs_pct&quot;: 0.1,
+        &quot;cogs_m&quot;: -1775.6,
+        &quot;sales_marketing_pct&quot;: 0.2,
+        &quot;sales_marketing_m&quot;: -1243.1,
+        &quot;research_dev_pct&quot;: 0.2,
+        &quot;research_dev_m&quot;: -338.1,
+        &quot;general_admin_m&quot;: -98.6,
+        &quot;gross_profit_m&quot;: -5267.5,
+        &quot;gross_margin_pct&quot;: -0.1,
+        &quot;ebit_m&quot;: -3587.8,
+        &quot;ebit_margin_pct&quot;: -0.5,
+        &quot;net_income_m&quot;: -2956.4,
+        &quot;eps&quot;: -0.4
+      },
+      &quot;chain&quot;: &quot;new_arr_contribution: +6.5% -&gt; +4.0% -&gt; new_customer_acquisition: +6.5% -&gt; +4.0% -&gt; revenue: -7,043.1M -&gt; EBIT margin: -0.5pp -&gt; EPS: $-0.40&quot;,
+      &quot;reason&quot;: &quot;Market saturation in key segments and increased competition from Google and AWS slows new customer wins, while economic uncertainty reduces SMB technology adoption&quot;
+    }
+  ],
+  &quot;total_workpapers&quot;: 8,
+  &quot;actual_eps&quot;: null,
+  &quot;actual_revenue&quot;: null,
+  &quot;consensus_eps&quot;: 18.85049,
+  &quot;consensus_revenue&quot;: 305453.0,
+  &quot;eps_error&quot;: null,
+  &quot;quality_line&quot;: &quot;extraction [-]C | schema [+]PASS | estimate [+]PASS&quot;,
+  &quot;business_description&quot;: &quot;Microsoft is a diversified technology company operating cloud computing (Azure), productivity software (Office 365), and other technology services. The company has transitioned to a subscription-based model with recurring revenue streams from enterprise and consumer customers.&quot;,
+  &quot;key_debate&quot;: &quot;The key debate centers on whether Microsoft can maintain its high growth rates in Azure amid increasing competition from AWS and Google Cloud, while sustaining margin expansion despite heavy AI infrastructure investments.&quot;,
+  &quot;contradictions&quot;: [
+    {
+      &quot;thesis&quot;: &quot;Microsoft can maintain high growth while expanding margins through AI monetization&quot;,
+      &quot;counter_evidence&quot;: &quot;The significant AI infrastructure investments reflected in the 31.2% COGS rate and 11.5% R&amp;D spend suggest near-term margin pressure, while customer willingness to pay premium prices for AI features remains unproven at scale&quot;,
+      &quot;severity&quot;: &quot;serious&quot;,
+      &quot;affected_driver&quot;: &quot;cost_of_goods_sold_efficiency&quot;
+    },
+    {
+      &quot;thesis&quot;: &quot;Azure growth will continue at high rates driven by AI demand&quot;,
+      &quot;counter_evidence&quot;: &quot;Increased competition from AWS and Google Cloud, plus potential economic slowdown reducing enterprise IT spending, could pressure both new customer acquisition and existing customer expansion rates&quot;,
+      &quot;severity&quot;: &quot;moderate&quot;,
+      &quot;affected_driver&quot;: &quot;new_customer_acquisition&quot;
+    }
+  ],
+  &quot;financials_source&quot;: &quot;polygon&quot;,
+  &quot;financials_fy&quot;: &quot;2025&quot;,
+  &quot;decision_verdict&quot;: &quot;WORTH_DEEPER_WORK&quot;,
+  &quot;decision_summary&quot;: &quot;\u2713 [EDGE] edge_specificity: Edge source: EXPECTATION_GAP, one-liner: 200 chars\n\u2713 [EDGE] edge_credibility: 2 evidence links across 2 claims\n\u2713 [EVIDENCE] evidence_quality: 1 primary source(s) (filings/transcripts)\n\u2713 [EVIDENCE] contradicting_evidence: 0 contradicting link(s), 2 bear case item(s)\n\u2717 [ESTIMATE] post_challenge_review: No post-challenge revision loop \u2014 estimate may be first-pass only\n\u2717 [ESTIMATE] prediction_credibility: Largest vs-consensus deviation: 87% \u2014 adversarially tested\n\u2713 [ESTIMATE] estimate_impact: 2 outputs differ from consensus\n\u2717 [ESTIMATE] estimate_iteration: No revisions \u2014 estimate may be a first pass\n\u2713 [TRACEABILITY] claim_traceability: At least one claim is fully wired: evidence -&gt; claim -&gt; estimate\n\u2713 [TRACEABILITY] falsifiability: At least one claim has a defined falsifier\n\u2713 [OPPORTUNITY] no_kills_triggered: No kill conditions triggered&quot;,
+  &quot;contradiction_coverage&quot;: {
+    &quot;key_assumptions&quot;: [
+      &quot;net_retention_pct&quot;,
+      &quot;new_arr_growth_pct&quot;
+    ],
+    &quot;covered&quot;: [
+      &quot;cost_of_goods_sold_efficiency&quot;,
+      &quot;new_customer_acquisition&quot;
+    ],
+    &quot;missing&quot;: [
+      &quot;net_retention_pct&quot;,
+      &quot;new_arr_growth_pct&quot;
+    ],
+    &quot;serious_contradictions&quot;: [
+      &quot;cost_of_goods_sold_efficiency&quot;
+    ],
+    &quot;total_contradictions&quot;: 2,
+    &quot;all_covered&quot;: false,
+    &quot;assessment&quot;: &quot;Missing adversarial review for: net_retention_pct, new_arr_growth_pct&quot;
+  },
+  &quot;revision_summary&quot;: {
+    &quot;total_reviewed&quot;: 2,
+    &quot;kept&quot;: 2,
+    &quot;revised_down&quot;: 0,
+    &quot;revised_up&quot;: 0,
+    &quot;revised&quot;: 0,
+    &quot;confidence_lowered&quot;: 0,
+    &quot;confidence_raised&quot;: 0,
+    &quot;unresolved&quot;: 0,
+    &quot;any_changed&quot;: false,
+    &quot;net_direction&quot;: &quot;balanced&quot;,
+    &quot;summary&quot;: &quot;net_retention_pct: KEPT at 104.0 (Economic downturn causes enterprises to optimize software spending, reducing seat expansion and feature upgrades while some customers downgrade plans)\nnew_arr_growth_pct: KEPT at 4.0 (Market saturation in key segments and increased competition from Google and AWS slows new customer wins, while economic uncertainty reduces SMB technology adoption)&quot;
+  },
+  &quot;baseline_comparison&quot;: {
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;baseline_value&quot;: 303261.0,
+    &quot;method&quot;: &quot;LINEAR_REGRESSION&quot;,
+    &quot;trust_level&quot;: &quot;low-to-medium \u2014 directional only&quot;,
+    &quot;comparisons&quot;: [
+      {
+        &quot;target&quot;: &quot;consensus&quot;,
+        &quot;target_value&quot;: 305453.0,
+        &quot;baseline_value&quot;: 303261.0,
+        &quot;difference&quot;: 2192.0,
+        &quot;pct_difference&quot;: 0.7,
+        &quot;assessment&quot;: &quot;broadly in line with baseline&quot;
+      },
+      {
+        &quot;target&quot;: &quot;thesis&quot;,
+        &quot;target_value&quot;: 304261.9,
+        &quot;baseline_value&quot;: 303261.0,
+        &quot;difference&quot;: 1000.9,
+        &quot;pct_difference&quot;: 0.3,
+        &quot;assessment&quot;: &quot;broadly in line with baseline&quot;
+      }
+    ],
+    &quot;summary&quot;: &quot;Consensus: 305453.0 vs baseline 303261.0 (+0.7%) \u2014 broadly in line with baseline\nThesis: 304261.9 vs baseline 303261.0 (+0.3%) \u2014 broadly in line with baseline&quot;,
+    &quot;caveats&quot;: [],
+    &quot;structural_breaks&quot;: []
+  },
+  &quot;orientation_quality&quot;: {
+    &quot;total_observations&quot;: 9,
+    &quot;source_document_count&quot;: 1,
+    &quot;by_certainty&quot;: {
+      &quot;observed&quot;: 9
+    },
+    &quot;by_type&quot;: {
+      &quot;BUSINESS_DESCRIPTION&quot;: 1,
+      &quot;REVENUE_MODEL&quot;: 1,
+      &quot;RECURRING_DEBATE&quot;: 1,
+      &quot;KEY_METRIC&quot;: 2,
+      &quot;MARGIN_CADENCE&quot;: 2,
+      &quot;RISK_FACTOR&quot;: 2
+    },
+    &quot;by_estimate_relevance&quot;: {
+      &quot;low&quot;: 5,
+      &quot;high&quot;: 4
+    },
+    &quot;observed_pct&quot;: 1.0,
+    &quot;estimate_relevant_count&quot;: 4,
+    &quot;source_breadth&quot;: &quot;single-source&quot;,
+    &quot;conflicts&quot;: [
+      {
+        &quot;type&quot;: &quot;KEY_METRIC&quot;,
+        &quot;period&quot;: &quot;unknown&quot;,
+        &quot;values&quot;: [
+          13.64,
+          281724.0
+        ],
+        &quot;observation_count&quot;: 2,
+        &quot;detail&quot;: &quot;KEY_METRIC in unknown: conflicting values [13.64, 281724.0]&quot;
+      },
+      {
+        &quot;type&quot;: &quot;MARGIN_CADENCE&quot;,
+        &quot;period&quot;: &quot;unknown&quot;,
+        &quot;values&quot;: [
+          45.6,
+          68.8
+        ],
+        &quot;observation_count&quot;: 2,
+        &quot;detail&quot;: &quot;MARGIN_CADENCE in unknown: conflicting values [45.6, 68.8]&quot;
+      }
+    ],
+    &quot;quality&quot;: &quot;thin&quot;
+  },
+  &quot;decision_flags&quot;: {
+    &quot;is_novel&quot;: true,
+    &quot;is_interesting&quot;: true,
+    &quot;is_valuable&quot;: true,
+    &quot;is_actionable&quot;: true,
+    &quot;is_package_ready&quot;: false
+  },
+  &quot;edge_assessment&quot;: {
+    &quot;verdict&quot;: &quot;ACTIONABLE_EDGE&quot;,
+    &quot;actionability_score&quot;: 0.347,
+    &quot;variant_pct&quot;: -51.9,
+    &quot;variant_eps&quot;: -9.79,
+    &quot;variants&quot;: [
+      {
+        &quot;driver&quot;: &quot;new_customer_acquisition&quot;,
+        &quot;component&quot;: &quot;new_arr_contribution&quot;,
+        &quot;our_value&quot;: 4.0,
+        &quot;consensus_value&quot;: 84.06,
+        &quot;delta&quot;: -80.06,
+        &quot;eps_contribution&quot;: -12.8096,
+        &quot;pct_of_total&quot;: 80.1,
+        &quot;confidence&quot;: 0.6,
+        &quot;evidence_strength&quot;: &quot;moderate&quot;
+      },
+      {
+        &quot;driver&quot;: &quot;customer_retention_and_expansion&quot;,
+        &quot;component&quot;: &quot;total_net_retention&quot;,
+        &quot;our_value&quot;: 104.0,
+        &quot;consensus_value&quot;: 84.06,
+        &quot;delta&quot;: 19.94,
+        &quot;eps_contribution&quot;: 3.1904,
+        &quot;pct_of_total&quot;: 19.9,
+        &quot;confidence&quot;: 0.7,
+        &quot;evidence_strength&quot;: &quot;strong&quot;
+      }
+    ],
+    &quot;priced_in&quot;: {
+      &quot;likely_priced_in&quot;: &quot;False&quot;,
+      &quot;reasoning&quot;: &quot;Variant (-51.9%) exceeds implied move (0.9%)&quot;
+    },
+    &quot;catalysts&quot;: [
+      {
+        &quot;event&quot;: &quot;Next quarterly earnings report&quot;,
+        &quot;timeframe&quot;: &quot;Next quarter&quot;,
+        &quot;resolves_driver&quot;: &quot;revenue + margins&quot;,
+        &quot;impact&quot;: &quot;confirms or challenges&quot;
+      },
+      {
+        &quot;event&quot;: &quot;Specific Azure growth rates and customer metrics by segment&quot;,
+        &quot;timeframe&quot;: &quot;Unknown&quot;,
+        &quot;resolves_driver&quot;: &quot;multiple&quot;,
+        &quot;impact&quot;: &quot;resolves uncertainty&quot;
+      },
+      {
+        &quot;event&quot;: &quot;AI/Copilot adoption rates and revenue contribution&quot;,
+        &quot;timeframe&quot;: &quot;Unknown&quot;,
+        &quot;resolves_driver&quot;: &quot;multiple&quot;,
+        &quot;impact&quot;: &quot;resolves uncertainty&quot;
+      },
+      {
+        &quot;event&quot;: &quot;Data resolving: Microsoft can maintain high growth while expanding margins t&quot;,
+        &quot;timeframe&quot;: &quot;Next 1-2 quarters&quot;,
+        &quot;resolves_driver&quot;: &quot;cost_of_goods_sold_efficiency&quot;,
+        &quot;impact&quot;: &quot;confirms or challenges&quot;
+      },
+      {
+        &quot;event&quot;: &quot;Data resolving: Azure growth will continue at high rates driven by AI demand&quot;,
+        &quot;timeframe&quot;: &quot;Next 1-2 quarters&quot;,
+        &quot;resolves_driver&quot;: &quot;new_customer_acquisition&quot;,
+        &quot;impact&quot;: &quot;confirms or challenges&quot;
+      }
+    ],
+    &quot;edge_narrative&quot;: &quot;Our estimate is $9.79 (51.9%) below consensus $18.85. Primary driver: new_customer_acquisition.new_arr_contribution (ours +4.0 vs street +84.1, contributing $-12.810 to EPS variant, evidence: moderate). Variant appears NOT fully priced in based on available market data. Next catalyst: Next quarterly earnings report (Next quarter).&quot;
+  }
+}</pre></details></div></div>
+<script>
+var TICKERS=["AAOI", "AAPL", "APP", "AXON", "AXTI", "BAND", "BRK.B", "CELH", "CMG", "COST", "DIS", "DKS", "DPZ", "EA", "EAT", "ELF", "FMX", "FOXA", "GLW", "INTC", "JBFCY", "JPM", "KRUS", "LYV", "MNST", "MSFT", "MSTR", "MU", "NOW", "NVDA", "ORLA", "PLTR", "PRMB", "PSKY", "RDDT", "RIVN", "RKLB", "SBH", "SBUX", "SHOP", "SMCI", "SONY", "SPOT", "SRAD", "STX", "TMDX", "TTWO", "TXRH", "UBER", "VRSK", "WBD", "WDC", "WING", "WMG", "AAP", "ABG", "ABT", "ADM", "AEO", "AMD", "AMGN", "AMZN", "AN", "ANF", "ARMK", "ASO", "AVGO", "AXP", "AZO", "BAX", "BBWI", "BBY", "BDX", "BF-B", "BG", "BKE", "BLDR", "BMY", "BOBS", "BROS", "BSX", "BURL", "BYD", "CAKE", "CALY", "CASY", "CAVA", "CDW", "CHD", "CHEF", "CHH", "CHWY", "CI", "CL", "CLX", "CNC", "COCO", "COLM", "COP", "CPB", "CPNG", "CPRT", "CRM", "CROX", "CRWD", "CTAS", "CVNA", "CVS", "CVX", "DAR", "DDOG", "DG", "DKNG", "DLTR", "DOV", "ECL", "EL", "ELV", "ETN", "EW", "FIGS", "FIVE", "FND", "FRPT", "GAP", "GILD", "GOLF", "GOOGL", "GPI", "GRDN", "GRMN", "H", "HAS", "HD", "HGV", "HLT", "HON", "HRL", "HSY", "HUM", "INGR", "IPAR", "ITW", "JBS", "JMKE", "KDP", "KHC", "KMX", "KO", "KR", "KSS", "KTB", "LAD", "LLY", "LOW", "LTH", "LULU", "LVS", "M", "MA", "MAR", "MAT", "MCD", "MCHP", "MDB", "MDLZ", "MDT", "META", "MGM", "MHK", "MO", "MOH", "MPC", "MRK", "MRVL", "MTN", "MUSA", "NET", "NKE", "NSIT", "OKTA", "OLLI", "ON", "OPLN", "ORLY", "OSW", "PFE", "PFGC", "PG", "PH", "PINS", "PK", "PLNT", "PM", "POST", "PPC", "PSMT", "PSX", "PVH", "PYPL", "QSR", "RH", "RL", "RNG", "ROK", "ROST", "RRR", "RUSHA", "SAM", "SFD", "SFM", "SHAK", "SHO", "SHOO", "SHW", "SIG", "SJM", "SLB", "SNAP", "SNOW", "STUB", "SYK", "SYY", "TAP", "TGT", "TILE", "TJX", "TNL", "TPR", "TSCO", "TSN", "TWLO", "TXN", "ULTA", "UNFI", "USFD", "UTZ", "V", "VSXY", "W", "WH", "WMT", "WSM", "WYNN", "XOM", "YETI", "YUM", "YUMC"], FUNCS=["quarterly_financials", "financials", "consensus", "market_overlay", "peer_comps", "news", "filing_form4", "filing_13d", "crowding_assessment", "bond_health", "social_topic_analysis", "stocktwits", "bear_research", "guidance_bundle", "research_brief", "edge_detector", "estimate_model", "valuation", "adversarial", "evidence_audit", "claim_verifier", "decision"];
+function go(v){v=(v||'').trim();if(!v)return;var up=v.toUpperCase();
+if(TICKERS.indexOf(up)>-1){location=__R+'co/'+encodeURIComponent(up)+'/index.html';return;}
+var f=FUNCS.find(function(x){return x.toLowerCase()===v.toLowerCase()});if(f){location=__R+'fn/'+f+'/index.html';return;}
+var pt=TICKERS.find(function(t){return t.indexOf(up)===0});if(pt){location=__R+'co/'+encodeURIComponent(pt)+'/index.html';return;}
+var pf=FUNCS.find(function(x){return x.toLowerCase().indexOf(v.toLowerCase())===0});if(pf){location=__R+'fn/'+pf+'/index.html';return;}
+if(TICKERS.length)location=__R+'co/'+encodeURIComponent(up)+'/index.html';}
+function omkey(e){if(e.key==='Enter')go(e.target.value);}
+document.addEventListener('keydown',function(e){if(e.key==='/'&&['INPUT','TEXTAREA'].indexOf(document.activeElement.tagName)<0){e.preventDefault();var o=document.getElementById('omni');if(o)o.focus();}});
+function sortTable(t,i,th){var tb=t.tBodies[0],rows=[].slice.call(tb.rows),asc=th.dataset.asc!=='1';
+[].forEach.call(t.tHead.rows[0].cells,function(c){c.dataset.asc=''});th.dataset.asc=asc?'1':'0';
+rows.sort(function(a,b){var x=a.cells[i].dataset.v||a.cells[i].innerText,y=b.cells[i].dataset.v||b.cells[i].innerText,
+nx=parseFloat(x),ny=parseFloat(y);if(!isNaN(nx)&&!isNaN(ny)){x=nx;y=ny}else{x=(''+x).toLowerCase();y=(''+y).toLowerCase()}
+return(x<y?-1:x>y?1:0)*(asc?1:-1)});rows.forEach(function(r){tb.appendChild(r)});}
+function ffilter(v){v=v.toLowerCase();var seen={};
+[].forEach.call(document.querySelectorAll('.side .tk'),function(a){var show=a.dataset.t.indexOf(v)>-1;a.style.display=show?'':'none';if(show)seen[a.dataset.sec]=1;});
+[].forEach.call(document.querySelectorAll('.side .gh'),function(g){g.style.display=(!v||seen[g.dataset.sec])?'':'none';});}
+function nfilter(b,s){[].forEach.call(document.querySelectorAll('.nf-f'),function(x){x.classList.remove('on')});b.classList.add('on');window.__nfs=s;nfapply()}
+function nfapply(){var s=window.__nfs||'',n=0;[].forEach.call(document.querySelectorAll('.nf-i'),function(i){var ok=!s||i.dataset.s===s;if(ok)n++;i.style.display=(ok&&(window.__nfall||n<=25))?'':'none'});var m=document.getElementById('nfmore');if(m)m.style.display=(!window.__nfall&&n>25)?'':'none'}
+function qatoggle(m){var q=document.getElementById('q-tbl'),a=document.getElementById('a-tbl');if(q)q.style.display=m=='q'?'':'none';if(a)a.style.display=m=='a'?'':'none';var bq=document.getElementById('qa-q'),ba=document.getElementById('qa-a');if(bq)bq.classList.toggle('on',m=='q');if(ba)ba.classList.toggle('on',m=='a');var e=document.getElementById('estscroll-'+m);if(e)e.scrollLeft=e.scrollWidth;}
+(function(){
+ function applyLive(q){
+  for(var t in q){ var d=q[t];
+   document.querySelectorAll('.tk-i[data-t="'+t+'"]').forEach(function(a){
+     var px=a.querySelector('.tkpx'),ch=a.querySelector('.tkch');
+     if(px&&d.price!=null)px.textContent=d.price.toFixed(2);
+     if(ch&&d.change_pct!=null){var up=d.change_pct>=0;ch.textContent=(up?'+':'')+d.change_pct.toFixed(2)+'%';ch.className='tkch '+(up?'up':'dn');}
+   });
+  }
+  document.querySelectorAll('[data-live]').forEach(function(el){var t=el.getAttribute('data-live');if(q[t]&&q[t].price!=null)el.textContent='$'+q[t].price.toFixed(2);});
+  var lt=window.__LIVE_T;
+  if(lt&&q[lt]&&window.__pcLive)window.__pcLive(q[lt].price,q[lt].change_pct);
+ }
+ function poll(){fetch(__R+'api/quotes.json').then(function(r){return r.json();}).then(applyLive).catch(function(){});}
+ poll(); setInterval(poll,15000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)poll();});
+})();
+</script></body></html>
